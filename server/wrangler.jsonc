@@ -1,0 +1,15 @@
+{
+  // bluffr.party game server. Runs on the Workers Free plan: going over a free limit makes requests fail
+  // until the daily reset, it never bills.
+  "name": "bluffr-server",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "api.bluffr.party", "custom_domain": true }],
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "GameRoom" }, { "name": "LOBBY", "class_name": "Lobby" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Lobby"] }],
+  "observability": { "enabled": true }
+}
