@@ -8,7 +8,8 @@ export const MIN_PLAYERS = 3;
 export const MAX_CYCLES = 3;
 const QUICK_SIZE = 5;
 const BOT_NAMES = ["Milo", "Juniper", "Pip", "Nova", "Biscuit", "Remy", "Sunny", "Ziggy", "Clover", "Otto", "Mango", "Wren"];
-const COLORS = ["#ff5fa2", "#5fd4ff", "#ffd25f", "#7dff9b", "#b98cff", "#ff8a5f", "#5fffe1", "#f5f27a"];
+export const COLORS = ["#ff5fa2", "#4fc8ff", "#ffc93c", "#5fe08a", "#a98bff", "#ff8a4c", "#3fe0d0", "#e6e35c"];
+export const HATS = 10;
 const T = { role: 6000, vote: 45000, result: 5500, guess: 25000, quickStart: 15000, quickAgain: 18000, lobbyGrace: 20000, empty: 90000, awayTurn: 4000 };
 const BAD = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|retard\w*|rape\w*|whore\w*|slut\w*|dick|cock|pussy)\b/gi;
 
@@ -44,12 +45,12 @@ export class Room {
     if (this.s.chat.length > 60) this.s.chat.shift();
   }
 
-  addPlayer(name, token, bot) {
+  addPlayer(name, token, bot, look = {}) {
     const used = new Set(this.s.players.map((p) => p.color));
     const taken = new Set(this.s.players.map((p) => p.name.toLowerCase()));
     let n = name, i = 2;
     while (taken.has(n.toLowerCase())) n = `${name} ${i++}`;
-    const p = { id: "p" + this.s.nextId++, token, name: n, color: COLORS.find((c) => !used.has(c)) || COLORS[0], bot, connected: true, score: 0, goneAt: 0, lastChat: 0 };
+    const p = { id: "p" + this.s.nextId++, token, name: n, color: (!used.has(COLORS[look.c]) && COLORS[look.c]) || COLORS.find((c) => !used.has(c)) || COLORS[0], hat: Number.isInteger(look.h) && look.h >= 0 && look.h < HATS ? look.h : rand(HATS), bot, connected: true, score: 0, goneAt: 0, lastChat: 0 };
     this.s.players.push(p);
     return p;
   }
@@ -61,7 +62,7 @@ export class Room {
     return this.addPlayer(pick(free.length ? free : BOT_NAMES), null, true);
   }
 
-  join(token, name, now) {
+  join(token, name, now, look) {
     let p = this.s.players.find((x) => !x.bot && x.token === token);
     if (p) {
       p.connected = true; p.goneAt = 0;
@@ -72,7 +73,7 @@ export class Room {
         if (!bot) return { error: "That party is full." };
         this.remove(bot.id, now);
       }
-      p = this.addPlayer(cleanText(name, 16) || "Player", token, false);
+      p = this.addPlayer(cleanText(name, 16) || "Player", token, false, look || {});
       this.say(`${p.name} joined`);
     }
     if (!this.player(this.s.hostId) || this.player(this.s.hostId).bot) this.s.hostId = p.id;
@@ -371,7 +372,7 @@ export class Room {
       code: s.code, kind: s.kind, phase: s.phase, you: id, hostId: s.kind === "quick" ? null : s.hostId, settings: s.settings,
       left: s.deadline ? Math.max(0, s.deadline - now) : 0,
       startsIn: s.startAt ? Math.max(0, s.startAt - now) : 0,
-      players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, bot: p.bot, connected: p.connected, score: p.score })),
+      players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, hat: p.hat ?? 0, bot: p.bot, connected: p.connected, score: p.score })),
       chat: s.chat,
     };
     if (!g) return v;

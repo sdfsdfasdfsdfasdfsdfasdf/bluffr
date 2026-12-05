@@ -1,28 +1,83 @@
-import { Room, freshState, MIN_PLAYERS, MAX_PLAYERS } from "./shared/room.js";
+import { Room, freshState, MIN_PLAYERS, MAX_PLAYERS, COLORS, HATS } from "./shared/room.js";
 import { makeBrain } from "./shared/brain.js";
 import { TOPICS } from "./shared/words.js";
+import { avatar, MASK, HAT_NAMES } from "./avatar.js";
 
 const API = "https://api.bluffr.party";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const params = new URLSearchParams(location.search);
 const offline = params.has("local");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const store = (s, k, v) => { try { if (v === undefined) return s.getItem(k); s.setItem(k, v); } catch { return null; } };
 // kept per tab, so a refresh keeps your seat and two tabs are two players
 const token = store(sessionStorage, "bluffr.token") || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "bluffr.token", token);
 
-let link = null, view = null, endsAt = 0, span = 0, phaseKey = "", chatSeen = "";
+let look = (() => { try { const l = JSON.parse(store(localStorage, "bluffr.look")); if (l && l.c >= 0 && l.h >= 0) return l; } catch {} return { c: Math.floor(Math.random() * COLORS.length), h: 1 }; })();
+
+/* ---------- sound ---------- */
+
+let actx = null, muted = store(localStorage, "bluffr.mute") === "1";
+function tone(freq, at = 0, dur = 0.12, type = "triangle", vol = 0.12, to = null) {
+  if (muted) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch {}
+}
+const SFX = {
+  pop: () => { tone(620, 0, 0.07); tone(930, 0.05, 0.09); },
+  click: () => tone(420, 0, 0.06, "square", 0.05),
+  turn: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.16, "triangle", 0.15)),
+  tick: () => tone(1250, 0, 0.04, "square", 0.04),
+  join: () => { tone(880, 0, 0.1); tone(1320, 0.08, 0.14); },
+  whoosh: () => tone(180, 0, 0.55, "sine", 0.12, 900),
+  caught: () => [392, 523, 659, 1046].forEach((f, i) => tone(f, i * 0.1, 0.22, "sawtooth", 0.07)),
+  miss: () => { tone(330, 0, 0.28, "sawtooth", 0.07, 200); tone(240, 0.25, 0.4, "sawtooth", 0.07, 120); },
+  win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i * 0.11, 0.2, "triangle", 0.15)),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.17, 0.28, "triangle", 0.12)),
+  chat: () => tone(1500, 0, 0.035, "sine", 0.04),
+};
+function setMute(m) {
+  muted = m; store(localStorage, "bluffr.mute", m ? "1" : "0");
+  for (const b of [$("sound"), $("soundHome")]) b.textContent = m ? "🔇" : "🔊";
+}
+$("sound").onclick = $("soundHome").onclick = () => { setMute(!muted); SFX.pop(); };
+setMute(muted);
+
+function confetti(n = 110) {
+  const fx = $("fx");
+  const cols = [...COLORS, "#ffffff"];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("i");
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = cols[i % cols.length];
+    c.style.setProperty("--x", (Math.random() * 40 - 20) + "vw");
+    c.style.setProperty("--r", Math.random() * 1400 + "deg");
+    c.style.animationDuration = 2.2 + Math.random() * 2 + "s";
+    c.style.animationDelay = Math.random() * 0.6 + "s";
+    fx.append(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
 
 /* ---------- connections: the server, or the same rules run inside this page ---------- */
+
+let link = null, view = null, prev = null, endsAt = 0, span = 0;
 
 function serverLink(code, create, name) {
   let ws, tries = 0, done = false, ping, joined = false;
   const open = () => {
     ws = new WebSocket(`${API.replace(/^http/, "ws")}/ws?room=${code}`);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ t: "join", token, name, create }));
+      ws.send(JSON.stringify({ t: "join", token, name, create, look }));
       ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 25000);
     };
     ws.onmessage = (e) => {
@@ -48,7 +103,7 @@ function serverLink(code, create, name) {
 
 function localLink(name) {
   const room = new Room(freshState("OFFLINE", "solo", Date.now()), makeBrain());
-  const me = room.join(token, name, Date.now()).id;
+  const me = room.join(token, name, Date.now(), look).id;
   let timer, done = false;
   const update = () => {
     if (done) return;
@@ -65,6 +120,27 @@ function localLink(name) {
 }
 
 /* ---------- home ---------- */
+
+$("logoMask").innerHTML = $("barMask").innerHTML = MASK;
+
+function drawMe(bounce) {
+  $("meAv").innerHTML = avatar(COLORS[look.c], look.h, look.h === 1 ? "sly" : "happy");
+  $("hatName").textContent = HAT_NAMES[look.h];
+  $("swatches").innerHTML = COLORS.map((c, i) => `<button role="radio" aria-checked="${i === look.c}" aria-label="Colour ${i + 1}" style="--c:${c}" data-c="${i}"></button>`).join("");
+  if (bounce) { const b = $("meAv").firstElementChild; b.style.animation = "pop-in .35s cubic-bezier(.3,1.6,.5,1)"; }
+  store(localStorage, "bluffr.look", JSON.stringify(look));
+}
+$("hatPrev").onclick = () => { look.h = (look.h + HATS - 1) % HATS; drawMe(true); SFX.pop(); };
+$("hatNext").onclick = () => { look.h = (look.h + 1) % HATS; drawMe(true); SFX.pop(); };
+$("swatches").onclick = (e) => { const c = e.target.dataset.c; if (c !== undefined) { look.c = +c; drawMe(true); SFX.click(); } };
+$("howBtn").onclick = () => $("how").scrollIntoView({ behavior: "smooth" });
+drawMe();
+
+const say = (t) => `<div class="say">${t}</div>`;
+$("art1").innerHTML = `<div class="mini">${avatar(COLORS[1], 4)}</div><div class="mini">${avatar(COLORS[0], 1, "sly")}</div><div class="mini">${avatar(COLORS[3], 6)}</div>`;
+$("art2").innerHTML = `<div class="mini">${say("trunk")}${avatar(COLORS[2], 2, "grin")}</div><div class="mini">${say("grey")}${avatar(COLORS[4], 9)}</div>`;
+$("art3").innerHTML = `<div class="mini">${say("sus 👀")}${avatar(COLORS[5], 3, "think")}</div><div class="mini">${avatar(COLORS[0], 1, "shock")}</div>`;
+$("art4").innerHTML = `<div class="mini">${say("Elephant?")}${avatar(COLORS[0], 1, "sly")}</div>`;
 
 function myName() {
   const name = $("name").value.trim() || "Player " + (100 + Math.floor(Math.random() * 900));
@@ -86,11 +162,13 @@ async function fetchCode(path) {
 
 function enter(code, create) {
   link?.close();
-  view = null; phaseKey = ""; chatSeen = "";
+  view = prev = null; seenPlayers = new Set(); seenClues = -1; gameKey = ""; talk.clear(); chatSeen = -1; closedFor = "";
+  painted.clear();
   $("home").hidden = true; $("room").hidden = false;
   $("bannerText").textContent = "Connecting…";
-  for (const id of ["card", "grid", "players", "buttons", "chat", "lobby"]) $(id).innerHTML = "";
-  $("clueForm").hidden = true; $("lobby").hidden = true;
+  for (const id of ["stage", "desk", "board", "chat", "lobby", "pips"]) $(id).innerHTML = "";
+  $("moment").hidden = true; $("lobby").hidden = true;
+  window.scrollTo(0, 0);
   if (code) {
     history.replaceState(null, "", `?room=${code}`);
     link = serverLink(code, create, myName());
@@ -100,10 +178,12 @@ function enter(code, create) {
 function goHome() {
   link?.close(); link = null; view = null; endsAt = 0;
   history.replaceState(null, "", offline ? "?local" : location.pathname);
-  $("home").hidden = false; $("room").hidden = true; $("roomTag").hidden = true;
+  $("home").hidden = false; $("room").hidden = true; $("moment").hidden = true;
+  $("chatBox").classList.remove("open");
 }
 
 async function play(kind) {
+  SFX.pop();
   if (offline) return enter(null);
   for (const b of ["quick", "party", "solo"]) $(b).disabled = true;
   try {
@@ -123,9 +203,10 @@ $("joinForm").onsubmit = (e) => {
   e.preventDefault();
   const code = $("code").value.toUpperCase().replace(/[^A-Z]/g, "");
   if (code.length < 5) return toast("Party codes are 5 letters.");
+  SFX.pop();
   enter(code, null);
 };
-$("logo").onclick = () => {
+$("leave").onclick = () => {
   if (!link) return;
   if (view && view.phase !== "lobby" && view.phase !== "reveal" && !confirm("Leave this game?")) return;
   link.send({ t: "leave" });
@@ -133,187 +214,316 @@ $("logo").onclick = () => {
 };
 $("name").value = store(localStorage, "bluffr.name") || "";
 
-/* ---------- room ---------- */
+/* ---------- chat ---------- */
 
-$("clueForm").onsubmit = (e) => {
-  e.preventDefault();
-  const text = $("clue").value.trim();
-  if (text) link.send({ t: "clue", text });
-};
+const QUICK = ["👀 sus", "🤔 hmm…", "Not me!", "Trust me", "Too obvious", "Vote them out", "😂"];
+$("quickChat").innerHTML = QUICK.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("");
+$("quickChat").onclick = (e) => { const q = e.target.dataset.q; if (q && link) link.send({ t: "chat", text: q }); };
 $("chatForm").onsubmit = (e) => {
   e.preventDefault();
   const text = $("msg").value.trim();
   if (text) { link.send({ t: "chat", text }); $("msg").value = ""; }
 };
+$("chatBtn").onclick = () => { $("chatBox").classList.add("open"); $("unread").hidden = true; setTimeout(() => ($("chat").scrollTop = 1e6)); };
+$("chatClose").onclick = () => $("chatBox").classList.remove("open");
+
+/* ---------- room actions ---------- */
+
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "clueForm") return;
+  e.preventDefault();
+  const text = $("clue").value.trim();
+  if (text) link.send({ t: "clue", text });
+});
 
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]");
   if (!el || !link) return;
   const { act, id } = el.dataset;
-  if (act === "vote") link.send({ t: "vote", target: id });
+  if (act === "vote") { link.send({ t: "vote", target: id }); SFX.click(); }
   else if (act === "guess") link.send({ t: "guess", i: +id });
   else if (act === "kick") link.send({ t: "kick", id });
   else if (act === "home") { link.send({ t: "leave" }); goHome(); }
+  else if (act === "peek") { closedFor = gameKey; render(view); }
+  else if (act === "unpeek") { closedFor = ""; render(view); }
+  else if (act === "topic") link.send({ t: "settings", topic: id });
+  else if (act === "time") link.send({ t: "settings", clueTime: +id });
   else if (act === "copy") {
     const url = `${location.origin}${location.pathname}?room=${view.code}`;
-    try { await navigator.clipboard.writeText(url); toast("Invite link copied"); } catch { prompt("Copy this invite link:", url); }
-  } else link.send({ t: act });
-});
-document.addEventListener("change", (e) => {
-  if (e.target.id === "topic") link.send({ t: "settings", topic: e.target.value });
-  if (e.target.id === "clueTime") link.send({ t: "settings", clueTime: +e.target.value });
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: "Play Bluffr with me", url });
+      else { await navigator.clipboard.writeText(url); toast("Invite link copied!"); }
+    } catch { prompt("Copy this invite link:", url); }
+  } else { link.send({ t: act }); SFX.click(); }
 });
 
 // only touch the page when something changed, so buttons don't jump out from under a click
 const painted = new Map();
 function paint(id, html) {
   const el = $(id);
-  if (painted.get(id) !== html || (html && !el.innerHTML)) { el.innerHTML = html; painted.set(id, html); }
+  if (painted.get(id) !== html) { el.innerHTML = html; painted.set(id, html); return true; }
+  return false;
 }
 
-const button = (act, label, cls = "", extra = "") => `<button data-act="${act}" class="${cls}" ${extra}>${label}</button>`;
+/* ---------- drawing ---------- */
+
+let seenPlayers = new Set(), seenClues = -1, gameKey = "", chatSeen = -1, closedFor = "";
+const talk = new Map();
+
+const won = (g) => g.playing && (g.winner === "crew") !== g.isBluffr;
+
+function moodOf(v, p) {
+  const g = v.game;
+  if (!g) return p.id === v.you && look.h === 1 ? "sly" : "happy";
+  const bluffr = g.bluffr === p.id || (p.id === v.you && g.isBluffr);
+  if (v.phase === "reveal") return (g.winner === "crew") !== (g.bluffr === p.id) ? "grin" : "sad";
+  if (g.order.includes(p.id) && !g.alive.includes(p.id)) return "sad";
+  if (["result", "guess"].includes(v.phase) && g.accused === p.id) return g.accused === g.bluffr ? "shock" : "sad";
+  if (g.turn === p.id) return "think";
+  if (bluffr && p.id === v.you) return "sly";
+  return "happy";
+}
 
 function render(v) {
-  view = v;
-  const g = v.game;
-  const nameOf = (id) => v.players.find((p) => p.id === id)?.name ?? "Someone";
+  prev = view; view = v;
+  const g = v.game, pg = prev?.game;
+  const me = v.players.find((p) => p.id === v.you);
+  const nameOf = (id) => (id === v.you ? "You" : v.players.find((p) => p.id === id)?.name ?? "Someone");
   const host = v.hostId === v.you;
   const key = `${v.phase}:${g?.turn}:${g?.cycle}`;
   const left = v.left || v.startsIn;
-  if (key !== phaseKey || !endsAt) span = left;
+  if (!prev || key !== `${prev.phase}:${pg?.turn}:${pg?.cycle}` || !endsAt) span = left;
   endsAt = left ? Date.now() + left : 0;
+  const newGame = g ? g.order.join() + g.topic.name : "";
+  if (newGame !== gameKey) { gameKey = newGame; seenClues = -1; }
 
-  if (key !== phaseKey) {
-    phaseKey = key;
-    if (v.phase === "clue" && g.turn === v.you) { $("clue").value = ""; setTimeout(() => $("clue").focus({ preventScroll: true })); }
-  }
+  sounds(prev, v);
 
-  $("roomTag").hidden = v.kind !== "party";
-  $("roomTag").textContent = v.code;
+  /* bar */
+  paint("pips", g ? Array.from({ length: g.maxCycles }, (_, i) => `<i class="${i + 1 < g.cycle ? "done" : i + 1 === g.cycle ? "now" : ""}"></i>`).join("") : "");
   paint("bannerText", esc(banner(v, nameOf)));
 
-  // lobby
+  /* lobby */
   $("lobby").hidden = v.phase !== "lobby";
   if (v.phase === "lobby") {
     const s = v.settings;
     let html = "";
-    if (v.kind === "party") html += `<div class="muted">Party code</div><div class="bigcode">${esc(v.code)}</div><div class="row">${button("copy", "🔗 Copy invite link")}</div>`;
-    if (v.kind === "quick") html += `<div>Looking for players. Computer players fill any empty seats.</div>`;
+    if (v.kind === "party") html += `<div class="ticket"><div><div class="k">Party code</div><div class="code">${esc(v.code)}</div></div><button class="btn purple" data-act="copy">🔗 Invite</button></div>`;
+    if (v.kind === "quick") html += `<div class="waiting">Finding players<span class="dots"><b>.</b><b>.</b><b>.</b></span> Bots fill any empty seats.</div>`;
     if (host) {
-      const topics = [["random", "🎲 Random topic"], ...Object.entries(TOPICS).map(([k, t]) => [k, `${t.icon} ${t.name}`])];
-      html += `<div class="row"><select id="topic" aria-label="Topic">${topics.map(([k, n]) => `<option value="${k}" ${s.topic === k ? "selected" : ""}>${n}</option>`).join("")}</select>
-        <select id="clueTime" aria-label="Time per clue">${[15, 30, 60].map((n) => `<option value="${n}" ${s.clueTime === n ? "selected" : ""}>${n}s per clue</option>`).join("")}</select></div>
-        <div class="row">${button("addbot", "🤖 Add computer player", "", v.players.length >= MAX_PLAYERS ? "disabled" : "")}
-        ${button("start", "Start game", "primary", v.kind === "party" && v.players.length < MIN_PLAYERS ? "disabled" : "")}</div>
-        ${v.kind === "party" && v.players.length < MIN_PLAYERS ? `<div class="muted">You need at least ${MIN_PLAYERS} players.</div>` : ""}`;
-    } else if (v.kind !== "quick") html += `<div class="muted">Waiting for ${esc(nameOf(v.hostId))} to start…</div>`;
+      const topics = [["random", "🎲 Random"], ...Object.entries(TOPICS).map(([k, t]) => [k, `${t.icon} ${t.name}`])];
+      html += `<div class="opts">
+        <div class="optLab">Topic</div><div class="chips">${topics.map(([k, n]) => `<button data-act="topic" data-id="${k}" class="${s.topic === k ? "on" : ""}">${n}</button>`).join("")}</div>
+        <div class="optLab">Time per clue</div><div class="chips">${[15, 30, 60].map((n) => `<button data-act="time" data-id="${n}" class="${s.clueTime === n ? "on" : ""}">⏱ ${n}s</button>`).join("")}</div></div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+        <button class="btn teal" data-act="addbot" ${v.players.length >= MAX_PLAYERS ? "disabled" : ""}>🤖 Add bot</button>
+        <button class="btn gold" data-act="start" style="font-size:28px;padding:12px 34px" ${v.kind === "party" && v.players.length < MIN_PLAYERS ? "disabled" : ""}>Start game ▶</button></div>
+        ${v.kind === "party" && v.players.length < MIN_PLAYERS ? `<div class="waiting">You need at least ${MIN_PLAYERS} players: invite friends or add bots.</div>` : ""}`;
+    } else if (v.kind !== "quick") html += `<div class="waiting">Waiting for ${esc(nameOf(v.hostId))} to start<span class="dots"><b>.</b><b>.</b><b>.</b></span></div>`;
     paint("lobby", html);
   }
 
-  // your card and the word grid
-  const card = $("card"), grid = $("grid");
-  if (!g) { paint("card", ""); paint("grid", ""); card.className = ""; }
-  else {
-    card.className = g.isBluffr && v.phase !== "reveal" ? "bluffr" : "";
-    const word = g.secret !== null ? g.topic.words[g.secret] : null;
-    const topic = `${g.topic.icon} ${esc(g.topic.name)}`;
-    let html;
-    if (v.phase === "reveal") html = `<div class="label">${topic} · the word was</div><div class="secret">${esc(word)}</div><div>${esc(g.why)}</div>`;
-    else if (!g.playing) html = `<div class="label">${topic}</div><div>You're watching. You'll join the next game.</div>`;
-    else if (g.isBluffr) html = `<div class="label">${topic}</div><div class="secret">You are the Bluffr 🎭</div><div class="muted">You don't know the word. Blend in, and work it out.</div>`;
-    else html = `<div class="label">${topic} · the secret word</div><div class="secret">${esc(word)}</div><div class="muted">One of you doesn't know it.</div>`;
-    paint("card", html);
-    const guessing = v.phase === "guess" && g.isBluffr;
-    paint("grid", g.topic.words.map((w, i) => {
-      const cls = `word ${g.secret === i ? "secret" : ""} ${g.guess === i && g.guess !== g.secret ? "guessed" : ""}`;
-      return guessing ? `<button class="${cls}" data-act="guess" data-id="${i}">${esc(w)}</button>` : `<div class="${cls}">${esc(w)}</div>`;
-    }).join(""));
+  /* chat → speech bubbles over seats */
+  const lastN = v.chat.length ? v.chat[v.chat.length - 1].n : 0;
+  if (chatSeen < 0) chatSeen = lastN;
+  for (const c of v.chat) {
+    if (c.n <= chatSeen || !c.from) continue;
+    talk.set(c.from, { text: c.text, until: Date.now() + 3800 });
+    setTimeout(() => view && render(view), 3900);
+    if (c.from !== v.you) { SFX.chat(); if (!$("chatBox").classList.contains("open")) $("unread").hidden = false; }
+  }
+  if (lastN !== chatSeen || !$("chat").innerHTML) {
+    chatSeen = lastN;
+    $("chat").innerHTML = v.chat.map((c) => {
+      const p = c.from && v.players.find((x) => x.id === c.from);
+      if (!c.from) return `<div class="sys">${esc(c.text)}</div>`;
+      return `<div class="msg">${p ? avatar(p.color, p.hat) : ""}<div><b style="color:${p ? p.color : "inherit"}">${esc(p ? p.name : "Someone")}</b>${esc(c.text)}</div></div>`;
+    }).join("");
+    $("chat").scrollTop = 1e6;
   }
 
-  // actions
-  const myTurn = v.phase === "clue" && g.turn === v.you;
-  $("clueForm").hidden = !myTurn;
-  let actions = "";
-  if (v.phase === "vote" && g.alive.includes(v.you)) {
-    actions = g.cycle < g.maxCycles
-      ? button("vote", "🔁 Keep going: no suspect yet", g.myVote === "skip" ? "on" : "", 'data-id="skip"')
-      : `<div class="muted">Last round: you have to pick someone.</div>`;
-  }
-  if (v.phase === "reveal") {
-    if (host) actions = button("again", "Play again", "primary") + button("lobby", "Back to lobby");
-    else if (v.kind !== "quick") actions = `<div class="muted">Waiting for the host…</div>`;
-    actions += button("home", "Leave");
-  }
-  paint("buttons", actions);
-
-  // players
+  /* seats */
+  const clueCount = g ? g.clues.length : 0;
+  const freshFrom = seenClues < 0 ? clueCount : seenClues;
   const rows = g ? [...g.order.map((id) => v.players.find((p) => p.id === id)).filter(Boolean), ...v.players.filter((p) => !g.order.includes(p.id))] : v.players;
-  paint("players", rows.map((p) => {
+  const iVote = v.phase === "vote" && g.alive.includes(v.you);
+  let seats = rows.map((p, idx) => {
     const inGame = g?.order.includes(p.id);
     const out = inGame && !g.alive.includes(p.id);
     const isBluffr = g?.bluffr === p.id;
-    const cls = ["player", g?.turn === p.id && "turn", out && "out", isBluffr && "isBluffr"].filter(Boolean).join(" ");
-    const tags = [p.id === v.you && "you", p.bot && "AI", p.id === v.hostId && "host", !p.connected && "away", out && "voted out", inGame === false && "watching", isBluffr && "🎭 Bluffr"].filter(Boolean).join(" · ");
-    const clues = g ? g.clues.filter((c) => c.pid === p.id).map((c) => `<span class="chip">${esc(c.text)}</span>`).join("") : "";
+    const votable = iVote && inGame && !out && p.id !== v.you;
+    const cls = ["seat", g?.turn === p.id && "turn", out && "out", !p.connected && "away", votable && "votable", votable && g.myVote === p.id && "picked", isBluffr && "bluffr", !seenPlayers.has(p.id) && "enter"].filter(Boolean).join(" ");
+    let bubble = "";
+    if (g && inGame) {
+      const now = g.clues.map((c, i) => ({ ...c, i })).filter((c) => c.pid === p.id && c.cycle === g.cycle).pop();
+      if (now) bubble = `<div class="bubble ${now.text === "…" ? "skip" : ""} ${now.i >= freshFrom ? "pop" : ""}">${now.text === "…" ? "(no clue)" : esc(now.text)}</div>`;
+      else if (g.turn === p.id) bubble = `<div class="bubble dots"><b>•</b><b>•</b><b>•</b></div>`;
+    }
+    const t = talk.get(p.id);
+    const chatty = t && t.until > Date.now() ? `<div class="talk">${esc(t.text.slice(0, 40))}</div>` : "";
+    const past = g ? g.clues.filter((c) => c.pid === p.id && c.cycle < g.cycle).map((c) => `<span>${esc(c.text)}</span>`).join("") : "";
+    const tags = [p.id === v.you && "YOU", p.bot && "🤖 bot", !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
     let extra = "";
-    if (v.phase === "vote" && inGame && !out) {
-      if (p.id !== v.you && g.alive.includes(v.you)) extra = button("vote", g.myVote === p.id ? "✓ Your vote" : "Vote out", g.myVote === p.id ? "on" : "", `data-id="${p.id}"`);
-      if (g.voted.includes(p.id)) extra += `<div class="voters">✔ has voted</div>`;
-    }
+    if (v.phase === "vote" && inGame && g.voted.includes(p.id)) extra += `<div class="check">✔</div>`;
     if (g?.lastVote) {
-      const from = Object.entries(g.lastVote).filter(([, t]) => t === p.id).map(([id]) => nameOf(id));
-      const mine = g.lastVote[p.id] === "skip" ? "chose to keep going" : "";
-      extra = [from.length && `Votes from ${from.map(esc).join(", ")}`, mine].filter(Boolean).map((t) => `<div class="voters">${t}</div>`).join("");
+      const from = Object.entries(g.lastVote).filter(([, t2]) => t2 === p.id).map(([id], n) => `<i style="--c:${v.players.find((x) => x.id === id)?.color ?? "#888"};--n:${n}" title="${esc(nameOf(id))}"></i>`).join("");
+      if (from) extra += `<div class="tokens">${from}</div>`;
     }
-    if (v.phase === "reveal" && g.points[p.id]) extra += `<div class="voters">+${g.points[p.id]} points</div>`;
-    if (v.phase === "lobby" && host && p.id !== v.you) extra = button("kick", "Remove", "", `data-id="${p.id}"`);
-    return `<div class="${cls}">
-      <div class="who"><span class="dot" style="background:${p.color}">${esc([...p.name][0].toUpperCase())}</span><span class="name">${esc(p.name)}</span><span class="score">★ ${p.score}</span></div>
-      ${tags ? `<div class="tag">${tags}</div>` : ""}${g ? `<div class="clues">${clues}</div>` : ""}${extra}</div>`;
-  }).join(""));
+    if (v.phase === "lobby" && host && p.id !== v.you) extra += `<button class="kick" data-act="kick" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`;
+    const crown = v.phase === "lobby" && p.id === v.hostId ? `<div class="crown">👑</div>` : "";
+    const sub = g ? `<span class="pts">★ ${p.score}</span>${tags ? `<span>${tags}</span>` : ""}` : tags;
+    const tag = votable ? "button" : "div";
+    return `<${tag} class="${cls}" style="--c:${p.color};--blink:${(idx * 0.7) % 4}s" ${votable ? `data-act="vote" data-id="${p.id}" aria-label="Vote out ${esc(p.name)}"` : ""}>
+      ${crown}${bubble}${chatty}<div class="av">${avatar(p.color, p.hat, moodOf(v, p))}</div>${extra}
+      <div class="plate">${esc(p.name)}</div><div class="sub">${sub}</div>${past ? `<div class="past">${past}</div>` : ""}</${tag}>`;
+  }).join("");
+  if (v.phase === "lobby" && v.kind === "party" && v.players.length < MAX_PLAYERS) seats += `<button class="seat empty" data-act="copy" aria-label="Invite a friend"><div class="av">＋</div><div class="sub">invite</div></button>`;
+  paint("stage", seats);
+  for (const p of v.players) seenPlayers.add(p.id);
+  seenClues = clueCount;
 
-  // chat
-  const seen = v.chat.length ? v.chat[v.chat.length - 1].n : 0;
-  if (`${seen}` !== chatSeen) {
-    chatSeen = `${seen}`;
-    const log = $("chat");
-    log.innerHTML = v.chat.map((c) => {
-      const p = c.from && v.players.find((x) => x.id === c.from);
-      return c.from ? `<p><b style="color:${p ? p.color : "inherit"}">${esc(p ? p.name : "Someone")}:</b> ${esc(c.text)}</p>` : `<p class="sys">${esc(c.text)}</p>`;
-    }).join("");
-    log.scrollTop = log.scrollHeight;
+  /* your card and what to do */
+  let desk = "";
+  if (g && v.phase !== "lobby") {
+    const word = g.secret !== null ? g.topic.words[g.secret] : null;
+    let card;
+    if (!g.playing) card = `<div class="card watch"><div class="k">${g.topic.icon} ${esc(g.topic.name)}</div><div class="w">👀</div><div class="k">watching</div></div>`;
+    else if (g.isBluffr) card = `<div class="card bluffr"><div class="m">${MASK}</div><div class="w">BLUFFR</div><div class="k">Topic: ${esc(g.topic.name)}</div></div>`;
+    else card = `<div class="card"><div class="k">${g.topic.icon} Secret word</div><div class="w">${esc(word ?? "?")}</div></div>`;
+    let act = "";
+    const imIn = g.alive.includes(v.you);
+    if (v.phase === "clue") {
+      if (g.turn === v.you) act = `<form id="clueForm" class="clue"><input id="clue" maxlength="20" placeholder="${g.isBluffr ? "Fake it…" : "One word…"}" autocomplete="off" aria-label="Your clue"><button class="btn gold">Say it</button></form>
+        <div class="hint">${g.isBluffr ? "Listen to the others and say something that fits. Don't get caught!" : `One word about <b>${esc(word)}</b>. Not too obvious!`}</div>`;
+      else act = `<div class="hint">${esc(nameOf(g.turn))} is thinking of a clue…<br>${g.isBluffr ? "Which word could they all mean? 🕵️" : "Watch for clues that don't quite fit. 👀"}</div>`;
+    } else if (v.phase === "vote") {
+      if (!imIn) act = `<div class="hint">You're out. Help the table in chat!</div>`;
+      else act = `<div class="hint">Tap a player to <b>vote them out</b>.</div>` + (g.cycle < g.maxCycles
+        ? `<div class="row"><button class="btn ${g.myVote === "skip" ? "on" : "ghost"}" data-act="vote" data-id="skip">🔁 Keep going${g.myVote === "skip" ? " ✓" : ""}<small>No suspect yet</small></button></div>`
+        : `<div class="hint">Last round: you <b>have to</b> pick someone.</div>`);
+    } else if (v.phase === "guess") {
+      act = g.isBluffr ? `<div class="hint" style="font-size:20px">🎯 You're caught! <b>Tap the secret word</b> below to steal the win.</div>` : `<div class="hint">${esc(nameOf(g.bluffr))} is guessing the word… 🤞</div>`;
+    } else if (v.phase === "role") act = `<div class="hint">Get ready…</div>`;
+    desk = card + (act ? `<div class="act">${act}</div>` : "");
   }
+  if (paint("desk", desk) && v.phase === "clue" && g.turn === v.you) setTimeout(() => $("clue")?.focus({ preventScroll: matchMedia("(pointer: coarse)").matches }));
+
+  /* the word board */
+  let board = "";
+  if (g && v.phase !== "lobby") {
+    const guessing = v.phase === "guess" && g.isBluffr;
+    board = `<div class="head"><span>${g.topic.icon} ${esc(g.topic.name)}</span><small>${guessing ? "Which one is it?" : g.isBluffr && v.phase !== "reveal" ? "One of these is the secret" : ""}</small></div>` +
+      g.topic.words.map((w, i) => {
+        const cls = `tile ${g.secret === i ? "secret" : ""} ${g.guess === i && g.guess !== g.secret ? "wrong" : ""}`;
+        return guessing ? `<button class="${cls}" style="--i:${i}" data-act="guess" data-id="${i}">${esc(w)}</button>` : `<div class="${cls}" style="--i:${i}">${esc(w)}</div>`;
+      }).join("");
+    $("board").classList.toggle("guessing", guessing);
+  }
+  paint("board", board);
+
+  /* big moments */
+  paint("moment", moment(v, nameOf, me));
+  $("moment").hidden = !painted.get("moment");
   tickTimer();
+}
+
+function moment(v, nameOf) {
+  const g = v.game;
+  if (!g) return "";
+  const P = (id) => v.players.find((p) => p.id === id);
+  if (v.phase === "role" && g.playing) {
+    const front = g.isBluffr
+      ? `<div class="face front bluffr"><div class="big">${avatar(P(v.you)?.color ?? COLORS[0], 1, "sly")}</div><div class="w">You're the<br>Bluffr!</div><div class="p">You don't know the word. Topic: ${g.topic.icon} ${esc(g.topic.name)}. Listen, blend in, fake it.</div></div>`
+      : `<div class="face front"><div class="k">The secret word is</div><div class="topic">${g.topic.icon} ${esc(g.topic.name)}</div><div class="w">${esc(g.topic.words[g.secret])}</div><div class="p">One player doesn't know it. Prove you do, without giving it away!</div></div>`;
+    return `<div class="flip"><div class="inner"><div class="face back"><div class="m">${MASK}</div></div>${front}</div></div>`;
+  }
+  if (v.phase === "result") {
+    const tally = Object.values(g.lastVote || {});
+    const skips = tally.filter((t) => t === "skip").length;
+    const line = `${tally.length - skips} vote${tally.length - skips === 1 ? "" : "s"} · ${skips} kept going`;
+    if (!g.accused) {
+      const alive = g.alive.map(P).filter(Boolean).slice(0, 5);
+      return `<div class="verdict"><div style="display:flex">${alive.map((p) => `<div style="width:70px;height:76px">${avatar(p.color, p.hat, "think")}</div>`).join("")}</div>
+        <h2>Nobody's out!</h2><p>${line}</p><p>${g.cycle < g.maxCycles ? "Another round of clues…" : ""}</p></div>`;
+    }
+    const p = P(g.accused);
+    const caught = g.accused === g.bluffr;
+    return `<div class="verdict"><div class="who">${avatar(p?.color ?? "#888", p?.hat ?? 0, caught ? "shock" : "sad")}<div class="stamp ${caught ? "yes" : "no"}">${caught ? "BLUFFR!" : "INNOCENT"}</div></div>
+      <h2>${esc(nameOf(g.accused))} ${g.accused === v.you ? "were" : "was"} ${caught ? "the Bluffr!" : "innocent"}</h2>
+      <p>${caught ? "But the Bluffr gets one guess at the word…" : "The Bluffr is still at the table… 😈"}</p><p>${line}</p></div>`;
+  }
+  if (v.phase === "reveal") {
+    if (closedFor === gameKey) return `<button class="btn gold peek" data-act="unpeek">🏆 Results</button>`;
+    const b = P(g.bluffr);
+    const head = g.winner === "crew" ? "The table wins!" : g.winner === "steal" ? "Stolen!" : "The Bluffr wins!";
+    const iWon = won(g);
+    const scores = [...v.players].sort((a, z) => z.score - a.score).map((p, i) => `<div class="r ${p.id === v.you ? "mine" : ""}" style="--i:${i}">${avatar(p.color, p.hat, g.points[p.id] ? "grin" : "happy")}<span class="n">${esc(p.name)}${p.id === g.bluffr ? " 🎭" : ""}</span>${g.points[p.id] ? `<span class="plus">+${g.points[p.id]}</span>` : ""}<span class="tot">${p.score}</span></div>`).join("");
+    const host = v.hostId === v.you;
+    const btns = host
+      ? `<button class="btn gold" data-act="again" style="font-size:26px">Play again ▶</button><button class="btn ghost" data-act="lobby">Lobby</button>`
+      : v.kind === "quick" ? `<div class="why">Next game in <b data-count></b>s</div>` : `<div class="why">Waiting for the host…</div>`;
+    return `<div class="final box"><button class="chip icon close" data-act="peek" aria-label="See the table">✕</button>
+      <div class="head ${g.playing && !iWon ? "lose" : ""}">${head}</div>
+      ${g.playing ? `<div class="you">${iWon ? "You won! 🏆" : "You lost… 💀"}</div>` : ""}
+      <div class="reveal"><div style="text-align:center">${avatar(b?.color ?? "#888", b?.hat ?? 1, g.winner === "crew" ? "sad" : "grin")}<div style="font-weight:900">${esc(nameOf(g.bluffr))} ${g.bluffr === v.you ? "were" : "was"} the Bluffr</div></div>
+        <div class="card"><div class="k">${g.topic.icon} The word was</div><div class="w">${esc(g.topic.words[g.secret])}</div></div></div>
+      <div class="why">${esc(g.why)}</div>
+      <div class="scores">${scores}</div>
+      <div class="row">${btns}<button class="btn ghost" data-act="home">Leave</button></div></div>`;
+  }
+  return "";
+}
+
+function sounds(p, v) {
+  if (!p) return;
+  const g = v.game, pg = p.game;
+  if (v.players.length > p.players.length && v.phase === "lobby") SFX.join();
+  if (v.phase !== p.phase) {
+    if (v.phase === "role") SFX.whoosh();
+    if (v.phase === "result") (g.accused && g.accused === g.bluffr ? SFX.caught : g.accused ? SFX.miss : SFX.click)();
+    if (v.phase === "reveal" && g.playing) {
+      if (won(g)) { SFX.win(); confetti(); } else SFX.lose();
+    }
+  }
+  if (g && v.phase === "clue" && g.turn === v.you && pg?.turn !== v.you) { SFX.turn(); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80); }
+  if (g && pg && g.clues.length > pg.clues.length) SFX.pop();
+  if (g && pg && v.phase === "vote" && g.voted.length > (pg.voted?.length ?? 0)) SFX.click();
 }
 
 function banner(v, nameOf) {
   const g = v.game;
-  if (v.phase === "lobby") return v.startsIn ? "Game starting soon…" : "Waiting in the lobby";
-  const you = (id) => (id === v.you ? "You" : nameOf(id));
-  if (v.phase === "role") return "Check your card";
-  if (v.phase === "clue") return g.turn === v.you ? "Your turn: give one word" : `Round ${g.cycle} of ${g.maxCycles}: ${nameOf(g.turn)} is thinking…`;
-  if (v.phase === "vote") return "Who's bluffing? Talk it over and vote";
-  if (v.phase === "result") {
-    if (!g.accused) return "No one is voted out";
-    const was = g.accused === v.you ? "were" : "was";
-    return g.accused === g.bluffr ? `${you(g.accused)} ${was} the Bluffr! 🎯` : `${you(g.accused)} ${was} not the Bluffr`;
-  }
-  if (v.phase === "guess") return g.isBluffr ? "Caught! Tap the secret word to steal the win" : `${nameOf(g.bluffr)} is guessing the word…`;
-  const iWon = g.playing && (g.winner === "crew") !== g.isBluffr;
-  const headline = g.winner === "crew" ? "The table wins" : g.winner === "steal" ? "The Bluffr steals it" : "The Bluffr wins";
-  return `${headline}${g.playing ? (iWon ? " 🏆" : "") : ""}`;
+  if (v.phase === "lobby") return v.startsIn ? "Game starting soon!" : v.kind === "party" ? "Party lobby" : "Getting ready";
+  if (v.phase === "role") return "Check your card…";
+  if (v.phase === "clue") return g.turn === v.you ? "Your turn: give one word!" : `${nameOf(g.turn)} is giving a clue`;
+  if (v.phase === "vote") return "Who's the Bluffr?";
+  if (v.phase === "result") return !g.accused ? "No one is out" : g.accused === g.bluffr ? "Caught!" : "Wrong person!";
+  if (v.phase === "guess") return g.isBluffr ? "Guess the word to steal it!" : "Last chance for the Bluffr…";
+  return g.winner === "crew" ? "The table wins!" : g.winner === "steal" ? "The Bluffr stole it!" : "The Bluffr wins!";
 }
 
+let lastSec = -1;
 function tickTimer() {
-  const bar = $("timer").firstElementChild;
   const left = Math.max(0, endsAt - Date.now());
-  bar.style.width = endsAt && span ? `${Math.min(100, (left / span) * 100)}%` : "0";
+  const show = !!(endsAt && span && view && view.phase !== "lobby" && view.phase !== "reveal" && view.phase !== "role");
+  $("clock").hidden = !show;
+  for (const el of document.querySelectorAll("[data-count]")) el.textContent = Math.ceil(left / 1000);
+  if (!show) return;
+  const sec = Math.ceil(left / 1000);
+  $("clockNum").textContent = sec;
+  $("clockRun").style.strokeDashoffset = 106.8 * (1 - Math.min(1, left / span));
+  const g = view.game;
+  const mine = (view.phase === "clue" && g.turn === view.you) || (view.phase === "vote" && g.alive.includes(view.you) && !g.voted.includes(view.you)) || (view.phase === "guess" && g.isBluffr);
+  const hurry = mine && sec <= 5;
+  $("clock").classList.toggle("hurry", hurry);
+  if (hurry && sec !== lastSec && sec > 0) SFX.tick();
+  lastSec = sec;
 }
 setInterval(tickTimer, 250);
 
 let toastTimer;
 function toast(text) {
   $("toast").textContent = text; $("toast").hidden = false;
+  $("toast").style.animation = "none"; void $("toast").offsetWidth; $("toast").style.animation = "";
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("toast").hidden = true), 3200);
 }
@@ -322,5 +532,5 @@ function toast(text) {
 const invited = (params.get("room") || "").toUpperCase();
 if (/^[A-Z]{5,6}$/.test(invited) && !offline) {
   if ($("name").value) enter(invited, null);
-  else { $("code").value = invited; toast("Type your name, then press Join."); $("name").focus(); }
+  else { $("code").value = invited; toast("Pick a name, then press Join!"); $("name").focus(); }
 }

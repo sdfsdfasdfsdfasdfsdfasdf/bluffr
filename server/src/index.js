@@ -91,7 +91,8 @@ export class GameRoom extends DurableObject {
         if (!kind) return this.refuse(ws, "No party with that code.");
         this.room = new Room(freshState(att.code, kind, now), this.brain);
       }
-      const res = this.room.join(m.token, m.name, now);
+      const look = m.look && typeof m.look === "object" ? { c: m.look.c, h: m.look.h } : {};
+      const res = this.room.join(m.token, m.name, now, look);
       if (res.error) return this.refuse(ws, res.error);
       // the same player opening a second tab takes over from the first
       for (const other of this.ctx.getWebSockets()) {
