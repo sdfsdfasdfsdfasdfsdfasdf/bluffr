@@ -1,7 +1,5 @@
 // Doodled characters in a risograph style: a flat ink fill printed slightly off its outline.
 // The outline goes through the page's #rough filter so lines look hand-drawn.
-import { pixelAvatar, PIXEL_MASK } from "./pixel.js";
-
 const INK = "#1f3fa0";
 const PINK = "#ff48b0";
 const YELLOW = "#ffe14d";
@@ -53,11 +51,7 @@ function accessory(h) {
   }
 }
 
-// the 8-bit look swaps in pixel-art characters
-const BIT = typeof document !== "undefined" && document.documentElement.dataset.theme === "bit";
-
 export function avatar(color, hat = 0, mood = "happy", seed = 0) {
-  if (BIT) return pixelAvatar(color, hat, mood);
   const [fill, line] = accessory(hat);
   const head = HEADS[[...color].reduce((a, c) => a + c.charCodeAt(0), seed) % HEADS.length];
   const mouth = hat === 8 && mood === "happy" ? "" : MOUTHS[mood] || MOUTHS.happy;
@@ -71,7 +65,7 @@ export function avatar(color, hat = 0, mood = "happy", seed = 0) {
   </svg>`;
 }
 
-export const MASK = BIT ? PIXEL_MASK : `<svg viewBox="-4 -4 108 64" aria-hidden="true">
+export const MASK = `<svg viewBox="-4 -4 108 64" aria-hidden="true">
   <path transform="translate(4 3)" d="M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z" fill="${PINK}"/>
   <g filter="url(#rough)"><path d="M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
   <ellipse cx="30" cy="27" rx="10" ry="7" fill="${INK}"/><ellipse cx="70" cy="27" rx="10" ry="7" fill="${INK}"/></g></svg>`;
