@@ -2,6 +2,7 @@ import { Room, freshState, MIN_PLAYERS, MAX_PLAYERS, COLORS, HATS } from "./shar
 import { makeBrain } from "./shared/brain.js";
 import { TOPICS } from "./shared/words.js";
 import { avatar, MASK, HAT_NAMES } from "./avatar.js";
+import { SCENE } from "./pixel.js";
 
 const API = "https://api.bluffr.party";
 const $ = (id) => document.getElementById(id);
@@ -133,7 +134,20 @@ function drawMe(bounce) {
 $("hatPrev").onclick = () => { look.h = (look.h + HATS - 1) % HATS; drawMe(true); SFX.pop(); };
 $("hatNext").onclick = () => { look.h = (look.h + 1) % HATS; drawMe(true); SFX.pop(); };
 $("swatches").onclick = (e) => { const c = e.target.dataset.c; if (c !== undefined) { look.c = +c; drawMe(true); SFX.click(); } };
-$("howBtn").onclick = () => $("how").scrollIntoView({ behavior: "smooth" });
+const bit = document.documentElement.dataset.theme === "bit";
+if (bit) {
+  $("scene").innerHTML = `<div class="valance"></div><div class="curtain l"></div><div class="curtain r"></div>
+    <div class="rig">${[0, 1, 2].map((i) => `<div class="lamp l${i}">${SCENE.spot}<i class="beam"></i></div>`).join("")}</div>
+    <div class="floor"><div class="lights">${"<i></i>".repeat(14)}</div>
+      <div class="prop p1">${SCENE.stool}</div><div class="prop p2">${SCENE.masks}</div><div class="prop p3">${SCENE.cards}</div></div>`;
+}
+$("styleBtn").textContent = bit ? "Style: 8-bit" : "Style: print";
+$("styleBtn").onclick = () => {
+  store(localStorage, "bluffr.style", bit ? "print" : "bit");
+  const q = new URLSearchParams(location.search); q.delete("style");
+  location.search = q.toString() ? "?" + q : "";
+};
+$("howBtn").onclick =() => $("how").scrollIntoView({ behavior: "smooth" });
 drawMe();
 
 const say = (t) => `<div class="say">${t}</div>`;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluffr: the party game where one of you is faking it</title>
 <meta name="description" content="A free party word game. Everyone knows the secret word except the Bluffr. Give a clue, spot the faker, vote them out. Play with friends or AI, right in your browser.">
-<meta name="theme-color" content="#f3eee3">
+<meta name="theme-color" content="#1f1430">
 <meta property="og:title" content="Bluffr: one of you is faking it">
 <meta property="og:description" content="Give a one-word clue, spot the faker, vote them out. Free in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><path d='M8 25 Q18 5 40 13 Q54 19 68 13 Q90 5 100 25 Q98 51 74 50 Q60 49 54 39 Q48 49 34 50 Q10 51 8 25Z' fill='%23ff48b0'/><path d='M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z' fill='none' stroke='%231f3fa0' stroke-width='6'/></svg>">
@@ -13,6 +13,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+  // two looks: the 8-bit backstage (default) and the riso print one, picked with ?style=print or the switch on the home page
+  try {
+    const s = new URLSearchParams(location.search).get("style");
+    if (s) localStorage.setItem("bluffr.style", s);
+    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css">'); }
+  } catch {}
+</script>
 </head>
 <body>
 <!-- shared by every drawing on the page: wobbles lines so they look drawn by hand -->
@@ -21,11 +29,15 @@
   <filter id="roughStamp"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter>
 </svg>
 
+<!-- backstage scene, only drawn in the 8-bit look -->
+<div class="scene" id="scene" aria-hidden="true"></div>
+
 <!-- ============ HOME ============ -->
 <main id="home">
   <nav class="topnav">
     <span class="issue">No. 01 · a party game</span>
     <span class="spacer"></span>
+    <button class="link" id="styleBtn">Style</button>
     <button class="link" id="howBtn">How to play</button>
     <button class="link" id="soundHome" aria-label="Sound on or off">Sound on</button>
   </nav>

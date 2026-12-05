@@ -1,0 +1,255 @@
+/* Bluffr, 8-bit look: a pixel-art backstage at night. Loaded on top of style.css when the page is in the "bit" theme.
+   Chunky bevelled buttons, dark panels with notched corners, stage lights, curtains and a wooden stage. */
+@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap");
+
+:root[data-theme="bit"] {
+  --wall: #2a1b3d; --panel: #1a1027; --well: #120a1c; --edge: #4a3566;
+  --ink: #f3ecff; --dim: #a493c2; --pink: #ff4fa3; --yellow: #ffd23f; --teal: #2ec4b6; --blue: #3a86ff; --purple: #8b5cf6; --red: #e5484d;
+  --paper: var(--wall); --paper2: var(--panel);
+  --display: "Pixelify Sans", ui-monospace, monospace;
+  --mono: "Pixelify Sans", ui-monospace, monospace;
+  --label: "Silkscreen", ui-monospace, monospace;
+  /* square corners with one pixel step cut off, like an old console window */
+  --notch: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  --bevel: inset 0 3px 0 rgba(255, 255, 255, .32), inset 0 -5px 0 rgba(0, 0, 0, .3);
+}
+[data-theme="bit"] *, [data-theme="bit"] *::before, [data-theme="bit"] *::after { mix-blend-mode: normal !important; }
+[data-theme="bit"] body { font-size: 17px; background: #1f1430; }
+[data-theme="bit"] body::after { display: none; }
+[data-theme="bit"] ::selection { background: var(--pink); color: var(--well); }
+[data-theme="bit"] :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+[data-theme="bit"] #home, [data-theme="bit"] #room { position: relative; z-index: 1; }
+
+/* ---------- the stage around everything ---------- */
+[data-theme="bit"] .scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 42%, rgba(255, 214, 140, .10), transparent 70%),
+    repeating-linear-gradient(90deg, #2a1b3d 0 46px, #22152f 46px 49px, #2e1f43 49px 95px, #1d1229 95px 98px); }
+[data-theme="bit"] .scene .valance { position: absolute; top: 0; left: 0; right: 0; height: 40px; z-index: 3;
+  background: repeating-linear-gradient(90deg, #b8284a 0 12px, #9b1d3a 12px 24px, #7a1530 24px 28px); border-bottom: 6px dashed #e0a73a; }
+[data-theme="bit"] .scene .valance::after { content: ""; position: absolute; left: 0; right: 0; top: 46px; height: 14px;
+  background: radial-gradient(circle at 18px 0, #7a1530 0 13px, transparent 14px) 0 0 / 36px 14px repeat-x; }
+[data-theme="bit"] .scene .curtain { position: absolute; top: 0; bottom: 0; width: clamp(34px, 9vw, 150px); z-index: 2;
+  background: repeating-linear-gradient(90deg, #b8284a 0 12px, #9b1d3a 12px 24px, #7a1530 24px 28px); }
+[data-theme="bit"] .scene .curtain.l { left: 0; clip-path: polygon(0 0, 100% 0, 100% 34%, 45% 52%, 78% 100%, 0 100%); }
+[data-theme="bit"] .scene .curtain.r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%, 55% 52%, 0 34%); }
+[data-theme="bit"] .scene .rig { position: absolute; top: 58px; left: 0; right: 0; height: 8px; z-index: 2;
+  background: repeating-linear-gradient(90deg, #5b5470 0 8px, #3a3450 8px 16px); }
+[data-theme="bit"] .scene .lamp { position: absolute; top: 6px; width: 64px; transform-origin: 50% 0; }
+[data-theme="bit"] .scene .lamp .sprite { width: 64px; height: 48px; display: block; position: relative; z-index: 1; }
+[data-theme="bit"] .scene .lamp.l0 { left: calc(clamp(34px, 9vw, 150px) + 4px); transform: rotate(-38deg); }
+[data-theme="bit"] .scene .lamp.l1 { display: none; }
+[data-theme="bit"] .scene .lamp.l2 { right: calc(clamp(34px, 9vw, 150px) + 4px); transform: rotate(38deg); }
+[data-theme="bit"] .scene .beam { position: absolute; top: 30px; left: 50%; width: 340px; height: 80vh; transform: translateX(-50%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(255, 224, 138, .22), rgba(255, 224, 138, .03) 75%, transparent); }
+[data-theme="bit"] .scene .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 1;
+  background: repeating-linear-gradient(90deg, #6b4128 0 92px, #4e2e1c 92px 95px, #73472c 95px 186px, #4e2e1c 186px 189px); border-top: 6px solid #2b190f; }
+[data-theme="bit"] .scene .lights { position: absolute; top: -3px; left: 0; right: 0; display: flex; justify-content: space-around; }
+[data-theme="bit"] .scene .lights i { width: 10px; height: 6px; background: var(--yellow); box-shadow: 0 0 14px 6px rgba(255, 210, 63, .35); }
+[data-theme="bit"] .scene .prop { position: absolute; bottom: 58px; }
+[data-theme="bit"] .scene .prop .sprite { display: block; width: auto; }
+[data-theme="bit"] .scene .p1 .sprite { height: 90px; }
+[data-theme="bit"] .scene .p1 { left: calc(clamp(34px, 9vw, 150px) + 10px); }
+[data-theme="bit"] .scene .p2 .sprite { height: 60px; }
+[data-theme="bit"] .scene .p2 { right: calc(clamp(34px, 9vw, 150px) + 14px); }
+[data-theme="bit"] .scene .p3 .sprite { height: 36px; }
+[data-theme="bit"] .scene .p3 { left: calc(clamp(34px, 9vw, 150px) + 90px); }
+/* in a game the stage floor and props step aside so the table has room */
+[data-theme="bit"] body:has(#room:not([hidden])) .scene :is(.floor, .lamp) { display: none; }
+
+/* ---------- type ---------- */
+[data-theme="bit"] .ink::before { left: 0; top: .09em; color: #5b2a86; }
+[data-theme="bit"] .logo .ink { font: 700 clamp(64px, 15vw, 150px)/1 var(--display); letter-spacing: .02em; transform: none; color: var(--yellow); }
+[data-theme="bit"] .logo.small .ink { font-size: 28px; }
+[data-theme="bit"] .hero { padding-top: 4px; }
+[data-theme="bit"] .hero .mask { width: clamp(52px, 8vw, 88px); top: -14px; right: 12%; transform: rotate(12deg); }
+[data-theme="bit"] .tag { font: 500 clamp(17px, 2.2vw, 21px) var(--display); text-transform: none; margin-top: 10px; gap: 0; }
+[data-theme="bit"] .tag span, [data-theme="bit"] .tag span:nth-child(2) { background: none; border: 0; padding: 0 4px 0 0; transform: none; color: var(--ink); }
+[data-theme="bit"] :is(.lab, .k, .optLab, .issue, .link, .hatName, .btn small, .step .num, footer, .seat .sub, .pips, .seat .crown, .seat .check, .chatHead .link) { font-family: var(--label); }
+[data-theme="bit"] .link { font-size: 12px; text-decoration: none; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); padding: 6px 9px; clip-path: var(--notch); }
+[data-theme="bit"] .link:hover { background: var(--edge); }
+[data-theme="bit"] .issue { color: var(--dim); }
+[data-theme="bit"] .topnav { border: 0; position: relative; z-index: 4; padding-bottom: 0; }
+[data-theme="bit"] #home { padding-top: 80px; padding-bottom: 110px; }
+
+/* ---------- pieces ---------- */
+[data-theme="bit"] .btn { --b: #3b2a57; --t: var(--ink); background: var(--b); color: var(--t); border: 3px solid var(--well); clip-path: var(--notch);
+  box-shadow: var(--bevel); font: 700 17px/1.1 var(--display); letter-spacing: .06em; text-align: center; padding: 12px 14px 13px; }
+[data-theme="bit"] .btn small { font-size: 10px; letter-spacing: .02em; opacity: .8; text-transform: uppercase; }
+[data-theme="bit"] .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--bevel); filter: brightness(1.1); }
+[data-theme="bit"] .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 4px 0 rgba(0, 0, 0, .3); filter: none; }
+[data-theme="bit"] .btn.pink { --b: var(--pink); --t: #2a0a1d; box-shadow: var(--bevel); }
+[data-theme="bit"] .btn.pink:hover:not(:disabled), [data-theme="bit"] .btn.pink:active:not(:disabled) { box-shadow: var(--bevel); }
+[data-theme="bit"] .btn.yellow { --b: var(--yellow); --t: #2b1d00; }
+[data-theme="bit"] .btn.on { --b: var(--purple); --t: #fff; }
+[data-theme="bit"] .btn.big { font-size: 22px; padding: 14px 26px 15px; }
+[data-theme="bit"] #party { --b: var(--teal); --t: #062521; }
+[data-theme="bit"] #joinForm .btn, [data-theme="bit"] #chatForm .btn { --b: var(--purple); --t: #fff; font-size: 14px; box-shadow: var(--bevel); }
+[data-theme="bit"] [data-act="addbot"] { --b: var(--blue); --t: #fff; }
+[data-theme="bit"] input { background: var(--well); border: 3px solid var(--edge); font: 500 19px var(--display); color: var(--ink); clip-path: var(--notch); }
+[data-theme="bit"] input::placeholder { color: #6c5a8a; }
+[data-theme="bit"] input:focus { box-shadow: none; border-color: var(--purple); }
+[data-theme="bit"] #code { font: 700 24px var(--display); letter-spacing: .3em; }
+
+/* panels: dark windows with a notched frame */
+[data-theme="bit"] .sheet { background: rgba(26, 16, 39, .94); border: 3px solid var(--edge); clip-path: var(--notch); transform: none; }
+[data-theme="bit"] .sheet::before, [data-theme="bit"] .sheet::after, [data-theme="bit"] .tape { display: none; }
+
+/* ---------- home ---------- */
+[data-theme="bit"] .start { max-width: 420px; padding: 18px; gap: 10px; }
+[data-theme="bit"] .meAv { width: 120px; height: 130px; }
+[data-theme="bit"] .arrow { background: var(--panel); border: 3px solid var(--edge); color: var(--ink); box-shadow: var(--bevel); clip-path: var(--notch); font: 700 18px var(--display); width: 40px; height: 40px; }
+[data-theme="bit"] .hatName { color: var(--yellow); font-size: 11px; }
+[data-theme="bit"] .swatches button { border-radius: 0; border: 3px solid var(--well); width: 24px; height: 24px; clip-path: var(--notch); }
+[data-theme="bit"] .swatches button[aria-checked="true"] { outline: none; border-color: var(--ink); }
+[data-theme="bit"] .lab { color: var(--dim); font-size: 11px; }
+[data-theme="bit"] .btns .wide { font-size: 24px; padding: 14px; }
+[data-theme="bit"] .steps { background: rgba(26, 16, 39, .94); border: 3px solid var(--edge); clip-path: var(--notch); }
+[data-theme="bit"] .sectionHead { background: none; color: var(--yellow); font: 700 22px var(--display); letter-spacing: .04em; border-bottom: 3px dashed var(--edge); }
+[data-theme="bit"] .step { border-right: 3px dashed var(--edge); }
+[data-theme="bit"] .step h3 { font: 700 18px var(--display); letter-spacing: .02em; }
+[data-theme="bit"] .step p { font-size: 15px; color: #d9cdee; }
+[data-theme="bit"] .step b { background: none; color: var(--pink); padding: 0; }
+[data-theme="bit"] .step .num { color: var(--dim); }
+[data-theme="bit"] .step .art .blob { width: 56px; height: 64px; }
+[data-theme="bit"] .step .art .say { background: var(--ink); color: var(--well); border: 0; font: 600 13px var(--display); transform: translateX(-50%); clip-path: var(--notch); padding: 2px 7px; }
+[data-theme="bit"] footer { color: var(--dim); font-size: 10px; }
+
+/* ---------- room ---------- */
+[data-theme="bit"] #room { padding-top: 68px; }
+[data-theme="bit"] .bar { border: 0; background: rgba(26, 16, 39, .94); border: 3px solid var(--edge); clip-path: var(--notch); padding: 8px 12px; }
+[data-theme="bit"] #bannerText { font: 700 clamp(17px, 2.4vw, 24px)/1.1 var(--display); letter-spacing: .03em; }
+[data-theme="bit"] .pips i { border: 2px solid var(--edge); border-radius: 0; height: 8px; }
+[data-theme="bit"] .pips i.done { background: var(--dim); }
+[data-theme="bit"] .pips i.now { background: var(--yellow); }
+[data-theme="bit"] .clock svg { shape-rendering: crispEdges; }
+[data-theme="bit"] .clock .run { stroke: var(--yellow); }
+[data-theme="bit"] .clock .track { stroke: var(--edge); }
+[data-theme="bit"] .clock b { font: 700 18px var(--display); }
+[data-theme="bit"] .clock.hurry b { background: var(--red); color: #fff; border-radius: 0; }
+[data-theme="bit"] .stage { border: 0; background: rgba(26, 16, 39, .55); clip-path: var(--notch); padding-top: 60px; }
+[data-theme="bit"] .seat .plate { transform: none !important; background: var(--panel); color: var(--ink); border: 2px solid var(--edge); font: 700 13px var(--display); letter-spacing: .04em; padding: 2px 7px; margin-top: -4px; }
+[data-theme="bit"] .seat.me .plate { background: var(--yellow); color: #2b1d00; border-color: var(--well); }
+[data-theme="bit"] .seat.bluffr .plate { background: var(--pink); color: #2a0a1d; }
+[data-theme="bit"] .seat.out .plate { background: none; color: var(--dim); }
+[data-theme="bit"] .seat .sub { color: var(--dim); font-size: 9px; }
+[data-theme="bit"] .seat .past span { border: 2px solid var(--edge); font: 500 12px var(--display); opacity: 1; color: #d9cdee; }
+[data-theme="bit"] .bubble { font: 600 17px/1.1 var(--display); background: var(--ink); color: var(--well); border: 3px solid var(--well); box-shadow: none; padding: 4px 10px; transform: translateX(-50%) !important; }
+[data-theme="bit"] .bubble::after { border-top-color: var(--ink); left: 18px; bottom: -11px; border-width: 9px 9px 0 0; border-style: solid; border-color: var(--ink) transparent transparent transparent; }
+[data-theme="bit"] .bubble.skip { background: var(--panel); color: var(--dim); border-style: solid; }
+[data-theme="bit"] .bubble.skip::after { border-top-color: var(--panel); }
+[data-theme="bit"] .talk { font: 500 13px var(--display); background: var(--yellow); color: #2b1d00; transform: none; }
+[data-theme="bit"] .seat.turn .av::before { border-radius: 0; border: 3px dashed var(--yellow); inset: -6px -8px -2px; transform: none; animation: blinkbox .7s steps(2) infinite; }
+[data-theme="bit"] .seat.turn .av .blob { animation: hop .6s steps(2) infinite; }
+[data-theme="bit"] .seat .blob .eyes { animation: none; }
+[data-theme="bit"] .seat.picked .av::before { border-radius: 0; border: 3px solid var(--pink); transform: none; }
+[data-theme="bit"] .seat.votable .av::after { font: 700 11px var(--label); transform: translateX(-50%); background: var(--ink); color: var(--well); }
+[data-theme="bit"] .seat.picked .av::after { background: var(--pink); color: #2a0a1d; }
+[data-theme="bit"] .seat.out .av::after { height: 6px; transform: rotate(-30deg); background: var(--red); }
+[data-theme="bit"] .seat .tokens i { border-radius: 0; border-color: var(--well); }
+[data-theme="bit"] .seat .crown, [data-theme="bit"] .seat .check { transform: none; background: var(--yellow); color: #2b1d00; font-size: 10px; padding: 1px 5px; }
+[data-theme="bit"] .seat .kick { border: 2px solid var(--edge); background: var(--panel); color: var(--ink); }
+[data-theme="bit"] .seat .kick:hover { background: var(--red); }
+[data-theme="bit"] .seat.empty .av { border-radius: 0; border: 3px dashed var(--edge); color: var(--dim); opacity: 1; }
+[data-theme="bit"] .seat.empty:hover .av { background: var(--panel); color: var(--ink); }
+
+[data-theme="bit"] .card { background: var(--ink); color: var(--well); border: 3px solid var(--well); clip-path: var(--notch); box-shadow: var(--bevel); transform: none; }
+[data-theme="bit"] .card::before { display: none; }
+[data-theme="bit"] .card .k, [data-theme="bit"] .card .w { padding-left: 0; }
+[data-theme="bit"] .card .k { color: #6c5a8a; font-size: 10px; }
+[data-theme="bit"] .card .w { font: 700 28px/1.05 var(--display); letter-spacing: .02em; }
+[data-theme="bit"] .card.bluffr { background: var(--pink); color: #2a0a1d; }
+[data-theme="bit"] .card.bluffr .k { color: #5c1238; }
+[data-theme="bit"] .card .m { margin-left: 0; }
+[data-theme="bit"] .card.watch { background: var(--panel); color: var(--ink); }
+[data-theme="bit"] .act .hint { font: 500 17px/1.35 var(--display); color: #d9cdee; }
+[data-theme="bit"] .act .hint b { background: none; color: var(--yellow); }
+[data-theme="bit"] .act .hint.loud { font: 700 20px/1.2 var(--display); color: var(--yellow); }
+[data-theme="bit"] .clue { border: 3px solid var(--edge); background: var(--well); box-shadow: none; animation: none; clip-path: var(--notch); }
+[data-theme="bit"] .clue input { font-size: 24px; clip-path: none; border: 0; }
+[data-theme="bit"] .clue .btn { --b: var(--yellow); --t: #2b1d00; border-width: 0 0 0 3px; border-color: var(--edge); clip-path: none; }
+[data-theme="bit"] .clue .btn:hover { background: var(--yellow); }
+
+[data-theme="bit"] .board { background: rgba(26, 16, 39, .94); border: 3px solid var(--edge); clip-path: var(--notch); }
+[data-theme="bit"] .board .head { font: 700 18px var(--display); letter-spacing: .04em; color: var(--yellow); border-bottom: 3px dashed var(--edge); }
+[data-theme="bit"] .board .head small { font: 500 14px var(--display); color: var(--dim); }
+[data-theme="bit"] .tile { font: 600 clamp(13px, 1.8vw, 17px)/1.1 var(--display); color: var(--ink); border-color: #33244a; border-width: 0 2px 2px 0; }
+[data-theme="bit"] .tile.secret span { background: var(--yellow); color: #2b1d00; box-shadow: none; padding: 2px 6px; }
+[data-theme="bit"] .tile.wrong span { text-decoration-color: var(--red); }
+[data-theme="bit"] button.tile:hover { background: var(--purple); color: #fff; }
+[data-theme="bit"] .board.guessing { border-color: var(--pink); box-shadow: none; }
+
+[data-theme="bit"] .ticket { border: 3px dashed var(--yellow); background: rgba(26, 16, 39, .94); transform: none; }
+[data-theme="bit"] .ticket .k { color: var(--dim); }
+[data-theme="bit"] .ticket .code { font: 700 40px var(--display); color: var(--yellow); }
+[data-theme="bit"] .optLab { color: var(--dim); }
+[data-theme="bit"] .chips button { font: 600 14px var(--display); background: var(--panel); color: var(--ink); border: 2px solid var(--edge); clip-path: var(--notch); }
+[data-theme="bit"] .chips button:hover { background: var(--edge); }
+[data-theme="bit"] .chips button.on { background: var(--purple); color: #fff; border-color: var(--well); }
+[data-theme="bit"] .waiting { font: 500 16px var(--display); color: #d9cdee; }
+[data-theme="bit"] #lobby { background: rgba(26, 16, 39, .8); padding: 16px; clip-path: var(--notch); }
+
+[data-theme="bit"] aside { background: rgba(26, 16, 39, .96); border: 3px solid var(--edge); clip-path: var(--notch); }
+[data-theme="bit"] .chatHead { font: 700 18px var(--display); color: var(--yellow); border-bottom: 3px dashed var(--edge); }
+[data-theme="bit"] #chat { font: 500 15px/1.3 var(--display); }
+[data-theme="bit"] #chat .msg b { color: var(--yellow); text-transform: none; }
+[data-theme="bit"] #chat .sys { color: var(--dim); font-size: 13px; text-transform: none; }
+[data-theme="bit"] .quickChat button { font: 500 13px var(--display); color: var(--ink); border: 2px solid var(--edge); background: var(--panel); text-transform: none; }
+[data-theme="bit"] .quickChat button:hover { background: var(--edge); }
+
+/* ---------- big moments ---------- */
+[data-theme="bit"] #moment { background: rgba(18, 10, 28, .9); }
+[data-theme="bit"] .flip .inner { animation-timing-function: steps(10); }
+[data-theme="bit"] .flip .face { border: 4px solid var(--well); clip-path: var(--notch); }
+[data-theme="bit"] .flip .back { background: var(--purple); box-shadow: var(--bevel); }
+[data-theme="bit"] .flip .back .m { background: var(--panel); border: 3px solid var(--well); }
+[data-theme="bit"] .flip .front { background: var(--ink); color: var(--well); box-shadow: var(--bevel); }
+[data-theme="bit"] .flip .front.bluffr { background: var(--pink); color: #2a0a1d; }
+[data-theme="bit"] .flip .w { font: 700 50px/1 var(--display); letter-spacing: .02em; }
+[data-theme="bit"] .flip .p { font: 500 17px/1.3 var(--display); }
+[data-theme="bit"] .flip .topic { font: 700 12px var(--label); border-color: currentColor; }
+[data-theme="bit"] .stamp { filter: none; font: 700 34px var(--display); border-width: 5px; background: var(--well); padding: 8px 14px; letter-spacing: .04em; }
+[data-theme="bit"] .stamp.yes { color: var(--pink); } [data-theme="bit"] .stamp.no { color: var(--teal); }
+[data-theme="bit"] .verdict h2 { font: 700 clamp(26px, 5vw, 42px)/1.1 var(--display); letter-spacing: .02em; }
+[data-theme="bit"] .verdict p { font: 500 17px var(--display); color: #d9cdee; }
+[data-theme="bit"] .final .head .ink { font: 700 clamp(34px, 7vw, 56px)/1 var(--display); letter-spacing: .02em; color: var(--yellow); }
+[data-theme="bit"] .final .you { font: 700 12px var(--label); }
+[data-theme="bit"] .final .you span { background: var(--teal); color: #062521; }
+[data-theme="bit"] .final .you.lose span { background: var(--red); color: #fff; }
+[data-theme="bit"] .final .reveal .who { font: 700 11px var(--label); color: var(--dim); }
+[data-theme="bit"] .final .reveal .card { transform: none; }
+[data-theme="bit"] .final .why { font: 500 16px var(--display); color: #d9cdee; }
+[data-theme="bit"] .final .close { position: absolute; }
+[data-theme="bit"] .scores { border: 3px solid var(--edge); }
+[data-theme="bit"] .scores .r { border-bottom: 2px dashed #33244a; }
+[data-theme="bit"] .scores .r .n { font: 700 16px var(--display); letter-spacing: .03em; }
+[data-theme="bit"] .scores .r .tot { font: 700 20px var(--display); color: var(--yellow); }
+[data-theme="bit"] .scores .r .plus { font: 700 14px var(--display); background: var(--teal); color: #062521; }
+[data-theme="bit"] .scores .r.mine { background: #33244a; }
+[data-theme="bit"] #fx i { width: 8px; height: 8px; }
+[data-theme="bit"] #toast { font: 600 16px var(--display); background: var(--ink); color: var(--well); transform: translateX(-50%); box-shadow: none; clip-path: var(--notch); }
+
+@keyframes hop { 50% { transform: translateY(-4px); } }
+@keyframes blinkbox { 50% { border-color: transparent; } }
+
+@media (max-width: 1100px) {
+  [data-theme="bit"] aside { box-shadow: none; }
+}
+@media (max-width: 560px) {
+  [data-theme="bit"] #home { padding-top: 62px; }
+  [data-theme="bit"] .issue { display: none; }
+  [data-theme="bit"] .topnav { justify-content: flex-end; gap: 6px; }
+  [data-theme="bit"] .topnav .link { font-size: 10px; padding: 5px 6px; white-space: nowrap; }
+  [data-theme="bit"] .scene .lamp, [data-theme="bit"] .scene .p3 { display: none; }
+  [data-theme="bit"] .scene .p1 .sprite { height: 64px; }
+  [data-theme="bit"] .scene .p2 .sprite { height: 42px; }
+  [data-theme="bit"] .logo.small .ink { font-size: 20px; }
+  [data-theme="bit"] #bannerText { font-size: 14px; }
+  [data-theme="bit"] .btns .wide { font-size: 20px; }
+  [data-theme="bit"] .btns .btn:not(.wide) { font-size: 14px; }
+  [data-theme="bit"] .seat .plate { font-size: 11px; }
+  [data-theme="bit"] .bubble { font-size: 14px; }
+  [data-theme="bit"] .card .w { font-size: 22px; }
+  [data-theme="bit"] .flip .w { font-size: 40px; }
+  [data-theme="bit"] #room { padding-top: 54px; }
+}
