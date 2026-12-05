@@ -1,72 +1,71 @@
-// Little blob characters, drawn as SVG. `hat` picks an accessory, `mood` the face.
-const INK = "#1b0f2e";
+// Doodled characters in a risograph style: a flat ink fill printed slightly off its outline.
+// The outline goes through the page's #rough filter so lines look hand-drawn.
+const INK = "#1f3fa0";
+const PINK = "#ff48b0";
+const YELLOW = "#ffe14d";
 
 const HAT_NAMES = ["Plain", "Masquerade", "Top hat", "Bow", "Specs", "Crown", "Beanie", "Headphones", "Mustache", "Party hat"];
 export { HAT_NAMES };
 
-function shade(hex, f) {
-  const n = parseInt(hex.slice(1), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f));
-  return `rgb(${c.join(",")})`;
-}
+const S = `stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
+
+// a slightly lumpy head, different per colour so the cast doesn't look stamped out
+const HEADS = [
+  "M50 16 C74 14 88 34 87 58 C86 82 70 92 49 91 C27 90 13 80 13 57 C13 33 27 17 50 16Z",
+  "M48 13 C72 15 86 30 88 55 C90 80 74 93 51 92 C26 91 11 79 12 55 C13 31 26 12 48 13Z",
+  "M52 17 C75 19 86 38 85 61 C84 83 69 91 49 91 C29 91 14 82 14 60 C14 35 30 15 52 17Z",
+  "M50 15 C70 13 84 27 86 50 C88 77 73 92 50 92 C28 92 12 78 13 52 C14 29 30 17 50 15Z",
+];
 
 const MOUTHS = {
-  happy: `<path d="M41 66 Q50 75 59 66" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
-  grin: `<path d="M39 64 Q50 80 61 64 Z" fill="${INK}"/><path d="M44 70 Q50 74 56 70" fill="#ff7a9c"/>`,
-  sly: `<path d="M41 68 Q53 71 60 63" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
-  sad: `<path d="M42 71 Q50 63 58 71" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
-  shock: `<ellipse cx="50" cy="69" rx="5" ry="6.5" fill="${INK}"/>`,
-  think: `<path d="M43 68 L57 66" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`,
+  happy: `<path d="M41 67 Q50 74 59 66" fill="none" ${S}/>`,
+  grin: `<path d="M38 64 Q50 80 62 64 Z" fill="${PINK}" ${S}/>`,
+  sly: `<path d="M41 69 Q52 70 60 63" fill="none" ${S}/>`,
+  sad: `<path d="M42 72 Q50 64 58 71" fill="none" ${S}/>`,
+  shock: `<ellipse cx="50" cy="70" rx="5" ry="7" fill="none" ${S}/>`,
+  think: `<path d="M43 69 Q47 66 51 69 T58 68" fill="none" ${S}/>`,
 };
 
 function eyes(mood) {
-  const look = mood === "sly" ? 2.5 : mood === "think" ? -1.5 : 0;
-  const up = mood === "think" ? -2.5 : 0;
-  const lid = mood === "sly" ? `<path d="M29 44 h18 v5 h-18z M53 44 h18 v5 h-18z" fill="currentColor"/>` : "";
-  const brows = mood === "sad" || mood === "shock"
-    ? `<path d="M31 37 L44 33 M69 37 L56 33" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` : "";
-  return `<g class="eyes">
-    <ellipse cx="38" cy="50" rx="7.5" ry="8.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
-    <ellipse cx="62" cy="50" rx="7.5" ry="8.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="${39 + look}" cy="${51 + up}" r="3.8" fill="${INK}"/><circle cx="${63 + look}" cy="${51 + up}" r="3.8" fill="${INK}"/>
-    <circle cx="${40.5 + look}" cy="${49.2 + up}" r="1.3" fill="#fff"/><circle cx="${64.5 + look}" cy="${49.2 + up}" r="1.3" fill="#fff"/>
-    ${lid}</g>${brows}`;
+  const dx = mood === "sly" ? 3 : mood === "think" ? -2 : 0;
+  const dy = mood === "think" ? -3 : 0;
+  if (mood === "sly") return `<g class="eyes"><path d="M31 50 Q38 46 45 50 M55 50 Q62 46 69 50" fill="none" ${S}/><circle cx="${39 + dx}" cy="52" r="3" fill="${INK}"/><circle cx="${63 + dx}" cy="52" r="3" fill="${INK}"/></g>`;
+  const brows = mood === "sad" || mood === "shock" ? `<path d="M30 38 L43 35 M70 38 L57 35" fill="none" ${S}/>` : "";
+  return `<g class="eyes"><circle cx="${38 + dx}" cy="${50 + dy}" r="${mood === "shock" ? 5 : 4}" fill="${INK}"/><circle cx="${62 + dx}" cy="${50 + dy}" r="${mood === "shock" ? 5 : 4}" fill="${INK}"/></g>${brows}`;
 }
 
-// [drawn before the eyes, drawn after]
+// [fill shapes printed in a second ink, outlines]
 function accessory(h) {
   switch (h) {
-    case 1: return [`<path d="M19 46 Q27 34 41 39 Q50 43 59 39 Q73 34 81 46 Q79 61 63 60 Q54 59 50 53 Q46 59 37 60 Q21 61 19 46Z" fill="#7b2ff2" stroke="${INK}" stroke-width="3"/>
-      <circle cx="24" cy="47" r="2" fill="#ffc93c"/><circle cx="76" cy="47" r="2" fill="#ffc93c"/><path d="M81 44 Q92 30 90 18" fill="none" stroke="#ff4f9a" stroke-width="3" stroke-linecap="round"/>`, ""];
-    case 2: return ["", `<path d="M30 16 h40 l-3 -26 h-34z" fill="#2a1d3d" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="31" y="5" width="38" height="7" fill="#ff4f9a"/><ellipse cx="50" cy="17" rx="29" ry="6" fill="#2a1d3d" stroke="${INK}" stroke-width="3"/>`];
-    case 3: return ["", `<g transform="translate(70 18) rotate(18)"><path d="M0 0 L-15 -9 L-15 9Z M0 0 L15 -9 L15 9Z" fill="#ff4f9a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle r="4.5" fill="#ff86b8" stroke="${INK}" stroke-width="2.5"/></g>`];
-    case 4: return ["", `<g fill="rgba(255,255,255,.18)" stroke="${INK}" stroke-width="3.5"><circle cx="38" cy="50" r="11"/><circle cx="62" cy="50" r="11"/></g><path d="M49 49 h2" stroke="${INK}" stroke-width="3.5"/>`];
-    case 5: return ["", `<path d="M32 18 L30 -2 L41 8 L50 -6 L59 8 L70 -2 L68 18Z" fill="#ffc93c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="10" r="3" fill="#ff4f9a"/>`];
-    case 6: return ["", `<path d="M22 28 Q24 2 50 2 Q76 2 78 28Z" fill="#2fd3c4" stroke="${INK}" stroke-width="3"/><rect x="20" y="24" width="60" height="9" rx="4.5" fill="#1fa99c" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="-1" r="7" fill="#fff6e8" stroke="${INK}" stroke-width="3"/>`];
-    case 7: return ["", `<path d="M16 50 Q14 6 50 6 Q86 6 84 50" fill="none" stroke="${INK}" stroke-width="5"/><rect x="8" y="40" width="14" height="22" rx="6" fill="#ff4f9a" stroke="${INK}" stroke-width="3"/><rect x="78" y="40" width="14" height="22" rx="6" fill="#ff4f9a" stroke="${INK}" stroke-width="3"/>`];
-    case 8: return ["", `<path d="M50 63 Q42 58 34 64 Q38 70 46 66 Q49 64 50 63 Q51 64 54 66 Q62 70 66 64 Q58 58 50 63Z" fill="#4a2c1d" stroke="${INK}" stroke-width="2"/>`];
-    case 9: return ["", `<g transform="rotate(-14 50 14)"><path d="M36 18 L50 -16 L64 18Z" fill="#ffc93c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M41 6 L59 6 M45 -4 L55 -4" stroke="#ff4f9a" stroke-width="4"/><circle cx="50" cy="-17" r="5" fill="#2fd3c4" stroke="${INK}" stroke-width="2.5"/></g>`];
+    case 1: return [`<path d="M20 47 Q28 36 41 40 Q50 44 59 40 Q72 36 80 47 Q78 60 63 59 Q54 58 50 52 Q46 58 37 59 Q22 60 20 47Z" fill="${PINK}"/>`,
+      `<path d="M20 47 Q28 36 41 40 Q50 44 59 40 Q72 36 80 47 Q78 60 63 59 Q54 58 50 52 Q46 58 37 59 Q22 60 20 47Z" fill="none" ${S}/><path d="M80 45 Q90 32 88 20" fill="none" ${S}/>`];
+    case 2: return [`<path d="M32 17 h36 l-3 -26 h-30z" fill="${INK}"/>`, `<path d="M32 17 h36 l-3 -26 h-30z" fill="none" ${S}/><path d="M33 7 h34" stroke="${PINK}" stroke-width="5"/><path d="M20 18 Q50 12 80 18" fill="none" ${S}/>`];
+    case 3: return [`<path d="M70 20 L56 11 L57 29Z M70 20 L84 11 L83 29Z" fill="${PINK}"/>`, `<path d="M70 20 L56 11 L57 29Z M70 20 L84 11 L83 29Z" fill="none" ${S}/><circle cx="70" cy="20" r="3.5" fill="${INK}"/>`];
+    case 4: return [`<circle cx="38" cy="50" r="11" fill="${YELLOW}" opacity=".7"/><circle cx="62" cy="50" r="11" fill="${YELLOW}" opacity=".7"/>`, `<circle cx="38" cy="50" r="11" fill="none" ${S}/><circle cx="62" cy="50" r="11" fill="none" ${S}/><path d="M49 49 h2" ${S}/>`];
+    case 5: return [`<path d="M33 18 L31 -1 L42 8 L50 -5 L58 8 L69 -1 L67 18Z" fill="${YELLOW}"/>`, `<path d="M33 18 L31 -1 L42 8 L50 -5 L58 8 L69 -1 L67 18Z" fill="none" ${S}/>`];
+    case 6: return [`<path d="M23 28 Q25 4 50 4 Q75 4 77 28Z" fill="${PINK}"/>`, `<path d="M23 28 Q25 4 50 4 Q75 4 77 28Z M21 28 h58" fill="none" ${S}/><circle cx="50" cy="0" r="6" fill="none" ${S}/><path d="M35 10 v16 M50 6 v20 M65 10 v16" ${S} stroke-width="1.6"/>`];
+    case 7: return [`<rect x="9" y="41" width="13" height="21" rx="5" fill="${PINK}"/><rect x="78" y="41" width="13" height="21" rx="5" fill="${PINK}"/>`, `<path d="M16 48 Q14 8 50 8 Q86 8 84 48" fill="none" ${S}/><rect x="9" y="41" width="13" height="21" rx="5" fill="none" ${S}/><rect x="78" y="41" width="13" height="21" rx="5" fill="none" ${S}/>`];
+    case 8: return [`<path d="M50 63 Q42 57 33 64 Q38 71 47 66 Z M50 63 Q58 57 67 64 Q62 71 53 66 Z" fill="${INK}"/>`, ""];
+    case 9: return [`<path d="M37 19 L50 -15 L63 19Z" fill="${YELLOW}"/>`, `<path d="M37 19 L50 -15 L63 19Z" fill="none" ${S}/><path d="M42 7 L58 7 M46 -4 L54 -4" stroke="${PINK}" stroke-width="3"/><circle cx="50" cy="-17" r="4" fill="${PINK}"/>`];
     default: return ["", ""];
   }
 }
 
-export function avatar(color, hat = 0, mood = "happy") {
-  const [under, over] = accessory(hat);
+export function avatar(color, hat = 0, mood = "happy", seed = 0) {
+  const [fill, line] = accessory(hat);
+  const head = HEADS[[...color].reduce((a, c) => a + c.charCodeAt(0), seed) % HEADS.length];
   const mouth = hat === 8 && mood === "happy" ? "" : MOUTHS[mood] || MOUTHS.happy;
-  return `<svg class="blob" viewBox="-6 -22 112 124" aria-hidden="true" style="color:${color}">
-    <ellipse class="shadow" cx="50" cy="96" rx="30" ry="5" fill="rgba(0,0,0,.35)"/>
+  return `<svg class="blob" viewBox="-6 -22 112 124" aria-hidden="true">
     <g class="body">
-      <path d="M50 14 C80 14 90 38 90 62 C90 86 74 94 50 94 C26 94 10 86 10 62 C10 38 20 14 50 14Z" fill="${color}" stroke="${INK}" stroke-width="3.5"/>
-      <path d="M17 66 C20 86 36 91 50 91 C64 91 80 86 83 66 C74 80 26 80 17 66Z" fill="${shade(color, -0.22)}"/>
-      <ellipse cx="33" cy="30" rx="10" ry="6" transform="rotate(-25 33 30)" fill="#fff" opacity=".45"/>
-      <ellipse cx="27" cy="63" rx="6" ry="3.5" fill="#ff6f9f" opacity=".45"/><ellipse cx="73" cy="63" rx="6" ry="3.5" fill="#ff6f9f" opacity=".45"/>
-      ${under}${eyes(mood)}${mouth}${over}
+      <g class="ink2" transform="translate(4 3)"><path d="${head}" fill="${color}"/>${fill}</g>
+      <g class="ink1" filter="url(#rough)"><path d="${head}" fill="none" ${S}/>
+        <path d="M24 64 q3 3 6 0 M70 64 q3 3 6 0" fill="none" stroke="${PINK}" stroke-width="2.5" stroke-linecap="round"/>
+        ${eyes(mood)}${mouth}${line}</g>
     </g>
   </svg>`;
 }
 
-// the mask used as the game's logo and for the Bluffr
-export const MASK = `<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z" fill="#7b2ff2" stroke="#1b0f2e" stroke-width="4"/>
-  <ellipse cx="30" cy="27" rx="10" ry="7" fill="#1b0f2e"/><ellipse cx="70" cy="27" rx="10" ry="7" fill="#1b0f2e"/>
-  <circle cx="12" cy="22" r="3" fill="#ffc93c"/><circle cx="88" cy="22" r="3" fill="#ffc93c"/><circle cx="50" cy="20" r="3" fill="#ffc93c"/></svg>`;
+export const MASK = `<svg viewBox="-4 -4 108 64" aria-hidden="true">
+  <path transform="translate(4 3)" d="M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z" fill="${PINK}"/>
+  <g filter="url(#rough)"><path d="M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <ellipse cx="30" cy="27" rx="10" ry="7" fill="${INK}"/><ellipse cx="70" cy="27" rx="10" ry="7" fill="${INK}"/></g></svg>`;

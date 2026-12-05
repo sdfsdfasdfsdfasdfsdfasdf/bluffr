@@ -5,73 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bluffr: the party game where one of you is faking it</title>
 <meta name="description" content="A free party word game. Everyone knows the secret word except the Bluffr. Give a clue, spot the faker, vote them out. Play with friends or AI, right in your browser.">
-<meta name="theme-color" content="#1a0f2e">
+<meta name="theme-color" content="#f3eee3">
 <meta property="og:title" content="Bluffr: one of you is faking it">
 <meta property="og:description" content="Give a one-word clue, spot the faker, vote them out. Free in your browser.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><path d='M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z' fill='%237b2ff2' stroke='%231b0f2e' stroke-width='5'/><ellipse cx='30' cy='27' rx='10' ry='7' fill='%231b0f2e'/><ellipse cx='70' cy='27' rx='10' ry='7' fill='%231b0f2e'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><path d='M8 25 Q18 5 40 13 Q54 19 68 13 Q90 5 100 25 Q98 51 74 50 Q60 49 54 39 Q48 49 34 50 Q10 51 8 25Z' fill='%23ff48b0'/><path d='M4 22 Q14 2 36 10 Q50 16 64 10 Q86 2 96 22 Q94 48 70 47 Q56 46 50 36 Q44 46 30 47 Q6 48 4 22Z' fill='none' stroke='%231f3fa0' stroke-width='6'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="curtain left" aria-hidden="true"></div>
-<div class="curtain right" aria-hidden="true"></div>
-<div class="spot" aria-hidden="true"></div>
+<!-- shared by every drawing on the page: wobbles lines so they look drawn by hand -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+  <filter id="roughStamp"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter>
+</svg>
 
 <!-- ============ HOME ============ -->
 <main id="home">
-  <div class="topnav">
-    <button class="chip" id="howBtn">❓ How to play</button>
-    <button class="chip icon" id="soundHome" aria-label="Sound on or off">🔊</button>
-  </div>
+  <nav class="topnav">
+    <span class="issue">No. 01 · a party game</span>
+    <span class="spacer"></span>
+    <button class="link" id="howBtn">How to play</button>
+    <button class="link" id="soundHome" aria-label="Sound on or off">Sound on</button>
+  </nav>
 
-  <h1 class="logo"><span class="mask" id="logoMask"></span><span class="word">Bluffr</span><span class="tld">.party</span></h1>
-  <p class="tag">One of you doesn't know the word. <b>Find the faker.</b></p>
+  <header class="hero">
+    <h1 class="logo"><span class="ink" data-text="BLUFFR">BLUFFR</span></h1>
+    <div class="mask" id="logoMask"></div>
+    <p class="tag"><span>one of you</span> <span>doesn't know</span> <span>the word.</span></p>
+  </header>
 
-  <section class="box start">
+  <section class="sheet start">
+    <div class="tape"></div>
     <div class="me">
-      <button class="arrow" id="hatPrev" aria-label="Previous look">‹</button>
+      <button class="arrow" id="hatPrev" aria-label="Previous look">←</button>
       <div class="meAv" id="meAv"></div>
-      <button class="arrow" id="hatNext" aria-label="Next look">›</button>
+      <button class="arrow" id="hatNext" aria-label="Next look">→</button>
     </div>
     <div class="hatName" id="hatName"></div>
     <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour"></div>
-    <label class="lab" for="name">Your nickname</label>
-    <input id="name" maxlength="16" autocomplete="nickname" placeholder="e.g. Hazel">
+    <label class="lab" for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname" placeholder="write it here">
 
     <div class="btns">
-      <button class="btn gold wide" id="quick"><span>⚡ Quick play</span><small>Jump into the next open game</small></button>
-      <button class="btn pink" id="party"><span>🎉 Create party</span><small>Play with friends</small></button>
-      <button class="btn teal" id="solo"><span>🤖 Play with AI</span><small>You vs. the bots</small></button>
+      <button class="btn pink wide" id="quick">Quick play<small>jump into the next open game</small></button>
+      <button class="btn" id="party">New party<small>with friends</small></button>
+      <button class="btn yellow" id="solo">Vs. bots<small>practice alone</small></button>
     </div>
-    <div class="or"><span>or join a party</span></div>
     <form id="joinForm" class="join">
       <input id="code" maxlength="6" placeholder="CODE" autocomplete="off" aria-label="Party code">
-      <button class="btn purple">Join</button>
+      <button class="btn">Join</button>
     </form>
   </section>
 
   <section class="steps" id="how">
-    <div class="step"><div class="num">1</div><div class="art" id="art1"></div><h3>Get the word</h3><p>Everyone sees the same topic and secret word… except the <b>Bluffr</b>.</p></div>
-    <div class="step"><div class="num">2</div><div class="art" id="art2"></div><h3>Give one clue</h3><p>Say one word about it. Too obvious helps the Bluffr. Too vague looks fishy.</p></div>
-    <div class="step"><div class="num">3</div><div class="art" id="art3"></div><h3>Vote or keep going</h3><p>Vote out who's faking, or play another round if nobody stands out.</p></div>
-    <div class="step"><div class="num">4</div><div class="art" id="art4"></div><h3>Last chance</h3><p>A caught Bluffr can still win by guessing the secret word.</p></div>
+    <h2 class="sectionHead">How it works</h2>
+    <div class="step"><div class="num">1</div><div class="art" id="art1"></div><h3>Get the word</h3><p>Everyone gets the same topic and secret word. Except one: the <b>Bluffr</b>.</p></div>
+    <div class="step"><div class="num">2</div><div class="art" id="art2"></div><h3>One word each</h3><p>Give a clue. Too obvious and the Bluffr catches on. Too vague and you look guilty.</p></div>
+    <div class="step"><div class="num">3</div><div class="art" id="art3"></div><h3>Vote, or not</h3><p>Vote out the faker, or go another round if nobody stands out. Three rounds max.</p></div>
+    <div class="step"><div class="num">4</div><div class="art" id="art4"></div><h3>Last laugh</h3><p>A caught Bluffr still wins if they can name the secret word.</p></div>
   </section>
-  <footer>Made for game night · 3 to 8 players · Free, no sign-up</footer>
+  <footer>3–8 players · free · no sign-up · printed in pink &amp; blue</footer>
 </main>
 
 <!-- ============ ROOM ============ -->
 <main id="room" hidden>
   <div class="bar">
-    <button class="logo small" id="leave" aria-label="Leave game"><span class="mask" id="barMask"></span><span class="word">Bluffr</span></button>
+    <button class="logo small" id="leave" aria-label="Leave game"><span class="ink" data-text="BLUFFR">BLUFFR</span></button>
     <div class="status">
       <div class="pips" id="pips"></div>
       <div id="bannerText" aria-live="polite"></div>
     </div>
-    <div class="clock" id="clock" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="track"/><circle cx="20" cy="20" r="17" class="run" id="clockRun"/></svg><b id="clockNum"></b></div>
-    <button class="chip icon" id="sound" aria-label="Sound on or off">🔊</button>
-    <button class="chip icon chatBtn" id="chatBtn" aria-label="Open chat">💬<i id="unread" hidden></i></button>
+    <div class="clock" id="clock" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="track"/><circle cx="20" cy="20" r="16" class="run" id="clockRun"/></svg><b id="clockNum"></b></div>
+    <button class="link" id="sound" aria-label="Sound on or off">Sound on</button>
+    <button class="link chatBtn" id="chatBtn" aria-label="Open chat">Chat<i id="unread" hidden></i></button>
   </div>
 
   <div class="layout">
@@ -82,12 +90,12 @@
       <div id="board" class="board"></div>
     </div>
     <aside id="chatBox">
-      <div class="chatHead"><b>Table talk</b><button class="chip icon" id="chatClose" aria-label="Close chat">✕</button></div>
+      <div class="chatHead"><b>Table talk</b><button class="link" id="chatClose" aria-label="Close chat">close</button></div>
       <div id="chat" aria-live="polite"></div>
       <div class="quickChat" id="quickChat"></div>
       <form id="chatForm" class="join">
-        <input id="msg" maxlength="120" placeholder="Accuse someone…" autocomplete="off" aria-label="Chat message">
-        <button class="btn purple">Send</button>
+        <input id="msg" maxlength="120" placeholder="accuse someone…" autocomplete="off" aria-label="Chat message">
+        <button class="btn">Send</button>
       </form>
     </aside>
   </div>

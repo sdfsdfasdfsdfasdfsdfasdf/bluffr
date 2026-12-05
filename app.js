@@ -47,14 +47,14 @@ const SFX = {
 };
 function setMute(m) {
   muted = m; store(localStorage, "bluffr.mute", m ? "1" : "0");
-  for (const b of [$("sound"), $("soundHome")]) b.textContent = m ? "🔇" : "🔊";
+  for (const b of [$("sound"), $("soundHome")]) b.textContent = m ? "Sound off" : "Sound on";
 }
 $("sound").onclick = $("soundHome").onclick = () => { setMute(!muted); SFX.pop(); };
 setMute(muted);
 
 function confetti(n = 110) {
   const fx = $("fx");
-  const cols = [...COLORS, "#ffffff"];
+  const cols = ["#ff48b0", "#1f3fa0", "#ffe14d"];
   for (let i = 0; i < n; i++) {
     const c = document.createElement("i");
     c.style.left = Math.random() * 100 + "vw";
@@ -121,13 +121,13 @@ function localLink(name) {
 
 /* ---------- home ---------- */
 
-$("logoMask").innerHTML = $("barMask").innerHTML = MASK;
+$("logoMask").innerHTML = MASK;
 
 function drawMe(bounce) {
   $("meAv").innerHTML = avatar(COLORS[look.c], look.h, look.h === 1 ? "sly" : "happy");
   $("hatName").textContent = HAT_NAMES[look.h];
   $("swatches").innerHTML = COLORS.map((c, i) => `<button role="radio" aria-checked="${i === look.c}" aria-label="Colour ${i + 1}" style="--c:${c}" data-c="${i}"></button>`).join("");
-  if (bounce) { const b = $("meAv").firstElementChild; b.style.animation = "pop-in .35s cubic-bezier(.3,1.6,.5,1)"; }
+  if (bounce) { const b = $("meAv").firstElementChild; b.style.animation = "plop .35s cubic-bezier(.3,1.6,.5,1)"; }
   store(localStorage, "bluffr.look", JSON.stringify(look));
 }
 $("hatPrev").onclick = () => { look.h = (look.h + HATS - 1) % HATS; drawMe(true); SFX.pop(); };
@@ -139,7 +139,7 @@ drawMe();
 const say = (t) => `<div class="say">${t}</div>`;
 $("art1").innerHTML = `<div class="mini">${avatar(COLORS[1], 4)}</div><div class="mini">${avatar(COLORS[0], 1, "sly")}</div><div class="mini">${avatar(COLORS[3], 6)}</div>`;
 $("art2").innerHTML = `<div class="mini">${say("trunk")}${avatar(COLORS[2], 2, "grin")}</div><div class="mini">${say("grey")}${avatar(COLORS[4], 9)}</div>`;
-$("art3").innerHTML = `<div class="mini">${say("sus 👀")}${avatar(COLORS[5], 3, "think")}</div><div class="mini">${avatar(COLORS[0], 1, "shock")}</div>`;
+$("art3").innerHTML = `<div class="mini">${say("sus")}${avatar(COLORS[5], 3, "think")}</div><div class="mini">${avatar(COLORS[0], 1, "shock")}</div>`;
 $("art4").innerHTML = `<div class="mini">${say("Elephant?")}${avatar(COLORS[0], 1, "sly")}</div>`;
 
 function myName() {
@@ -216,7 +216,7 @@ $("name").value = store(localStorage, "bluffr.name") || "";
 
 /* ---------- chat ---------- */
 
-const QUICK = ["👀 sus", "🤔 hmm…", "Not me!", "Trust me", "Too obvious", "Vote them out", "😂"];
+const QUICK = ["sus", "hmm…", "not me!", "trust me", "too obvious", "vote them out", "lol"];
 $("quickChat").innerHTML = QUICK.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("");
 $("quickChat").onclick = (e) => { const q = e.target.dataset.q; if (q && link) link.send({ t: "chat", text: q }); };
 $("chatForm").onsubmit = (e) => {
@@ -308,16 +308,16 @@ function render(v) {
   if (v.phase === "lobby") {
     const s = v.settings;
     let html = "";
-    if (v.kind === "party") html += `<div class="ticket"><div><div class="k">Party code</div><div class="code">${esc(v.code)}</div></div><button class="btn purple" data-act="copy">🔗 Invite</button></div>`;
+    if (v.kind === "party") html += `<div class="ticket"><div><div class="k">Party code</div><div class="code">${esc(v.code)}</div></div><button class="btn yellow" data-act="copy">Invite</button></div>`;
     if (v.kind === "quick") html += `<div class="waiting">Finding players<span class="dots"><b>.</b><b>.</b><b>.</b></span> Bots fill any empty seats.</div>`;
     if (host) {
-      const topics = [["random", "🎲 Random"], ...Object.entries(TOPICS).map(([k, t]) => [k, `${t.icon} ${t.name}`])];
+      const topics = [["random", "Random"], ...Object.entries(TOPICS).map(([k, t]) => [k, esc(t.name)])];
       html += `<div class="opts">
         <div class="optLab">Topic</div><div class="chips">${topics.map(([k, n]) => `<button data-act="topic" data-id="${k}" class="${s.topic === k ? "on" : ""}">${n}</button>`).join("")}</div>
-        <div class="optLab">Time per clue</div><div class="chips">${[15, 30, 60].map((n) => `<button data-act="time" data-id="${n}" class="${s.clueTime === n ? "on" : ""}">⏱ ${n}s</button>`).join("")}</div></div>
+        <div class="optLab">Time per clue</div><div class="chips">${[15, 30, 60].map((n) => `<button data-act="time" data-id="${n}" class="${s.clueTime === n ? "on" : ""}">${n}s</button>`).join("")}</div></div>
         <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-        <button class="btn teal" data-act="addbot" ${v.players.length >= MAX_PLAYERS ? "disabled" : ""}>🤖 Add bot</button>
-        <button class="btn gold" data-act="start" style="font-size:28px;padding:12px 34px" ${v.kind === "party" && v.players.length < MIN_PLAYERS ? "disabled" : ""}>Start game ▶</button></div>
+        <button class="btn" data-act="addbot" ${v.players.length >= MAX_PLAYERS ? "disabled" : ""}>Add bot</button>
+        <button class="btn pink big" data-act="start" ${v.kind === "party" && v.players.length < MIN_PLAYERS ? "disabled" : ""}>Start game →</button></div>
         ${v.kind === "party" && v.players.length < MIN_PLAYERS ? `<div class="waiting">You need at least ${MIN_PLAYERS} players: invite friends or add bots.</div>` : ""}`;
     } else if (v.kind !== "quick") html += `<div class="waiting">Waiting for ${esc(nameOf(v.hostId))} to start<span class="dots"><b>.</b><b>.</b><b>.</b></span></div>`;
     paint("lobby", html);
@@ -337,7 +337,7 @@ function render(v) {
     $("chat").innerHTML = v.chat.map((c) => {
       const p = c.from && v.players.find((x) => x.id === c.from);
       if (!c.from) return `<div class="sys">${esc(c.text)}</div>`;
-      return `<div class="msg">${p ? avatar(p.color, p.hat) : ""}<div><b style="color:${p ? p.color : "inherit"}">${esc(p ? p.name : "Someone")}</b>${esc(c.text)}</div></div>`;
+      return `<div class="msg">${p ? avatar(p.color, p.hat) : ""}<div><b>${esc(p ? p.name : "Someone")}</b>${esc(c.text)}</div></div>`;
     }).join("");
     $("chat").scrollTop = 1e6;
   }
@@ -352,7 +352,7 @@ function render(v) {
     const out = inGame && !g.alive.includes(p.id);
     const isBluffr = g?.bluffr === p.id;
     const votable = iVote && inGame && !out && p.id !== v.you;
-    const cls = ["seat", g?.turn === p.id && "turn", out && "out", !p.connected && "away", votable && "votable", votable && g.myVote === p.id && "picked", isBluffr && "bluffr", !seenPlayers.has(p.id) && "enter"].filter(Boolean).join(" ");
+    const cls = ["seat", p.id === v.you && "me", g?.turn === p.id && "turn", out && "out", !p.connected && "away", votable && "votable", votable && g.myVote === p.id && "picked", isBluffr && "bluffr", !seenPlayers.has(p.id) && "enter"].filter(Boolean).join(" ");
     let bubble = "";
     if (g && inGame) {
       const now = g.clues.map((c, i) => ({ ...c, i })).filter((c) => c.pid === p.id && c.cycle === g.cycle).pop();
@@ -362,7 +362,7 @@ function render(v) {
     const t = talk.get(p.id);
     const chatty = t && t.until > Date.now() ? `<div class="talk">${esc(t.text.slice(0, 40))}</div>` : "";
     const past = g ? g.clues.filter((c) => c.pid === p.id && c.cycle < g.cycle).map((c) => `<span>${esc(c.text)}</span>`).join("") : "";
-    const tags = [p.id === v.you && "YOU", p.bot && "🤖 bot", !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
+    const tags = [p.id === v.you && "YOU", p.bot && "bot", !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
     let extra = "";
     if (v.phase === "vote" && inGame && g.voted.includes(p.id)) extra += `<div class="check">✔</div>`;
     if (g?.lastVote) {
@@ -370,8 +370,8 @@ function render(v) {
       if (from) extra += `<div class="tokens">${from}</div>`;
     }
     if (v.phase === "lobby" && host && p.id !== v.you) extra += `<button class="kick" data-act="kick" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`;
-    const crown = v.phase === "lobby" && p.id === v.hostId ? `<div class="crown">👑</div>` : "";
-    const sub = g ? `<span class="pts">★ ${p.score}</span>${tags ? `<span>${tags}</span>` : ""}` : tags;
+    const crown = v.phase === "lobby" && p.id === v.hostId ? `<div class="crown">host</div>` : "";
+    const sub = g ? `<span class="pts">${p.score} pts</span>${tags ? `<span>${tags}</span>` : ""}` : tags;
     const tag = votable ? "button" : "div";
     return `<${tag} class="${cls}" style="--c:${p.color};--blink:${(idx * 0.7) % 4}s" ${votable ? `data-act="vote" data-id="${p.id}" aria-label="Vote out ${esc(p.name)}"` : ""}>
       ${crown}${bubble}${chatty}<div class="av">${avatar(p.color, p.hat, moodOf(v, p))}</div>${extra}
@@ -387,22 +387,22 @@ function render(v) {
   if (g && v.phase !== "lobby") {
     const word = g.secret !== null ? g.topic.words[g.secret] : null;
     let card;
-    if (!g.playing) card = `<div class="card watch"><div class="k">${g.topic.icon} ${esc(g.topic.name)}</div><div class="w">👀</div><div class="k">watching</div></div>`;
+    if (!g.playing) card = `<div class="card watch"><div class="k">${esc(g.topic.name)}</div><div class="w">Watching</div></div>`;
     else if (g.isBluffr) card = `<div class="card bluffr"><div class="m">${MASK}</div><div class="w">BLUFFR</div><div class="k">Topic: ${esc(g.topic.name)}</div></div>`;
-    else card = `<div class="card"><div class="k">${g.topic.icon} Secret word</div><div class="w">${esc(word ?? "?")}</div></div>`;
+    else card = `<div class="card"><div class="k">Secret word</div><div class="w">${esc(word ?? "?")}</div></div>`;
     let act = "";
     const imIn = g.alive.includes(v.you);
     if (v.phase === "clue") {
-      if (g.turn === v.you) act = `<form id="clueForm" class="clue"><input id="clue" maxlength="20" placeholder="${g.isBluffr ? "Fake it…" : "One word…"}" autocomplete="off" aria-label="Your clue"><button class="btn gold">Say it</button></form>
+      if (g.turn === v.you) act = `<form id="clueForm" class="clue"><input id="clue" maxlength="20" placeholder="${g.isBluffr ? "Fake it…" : "One word…"}" autocomplete="off" aria-label="Your clue"><button class="btn">Say it</button></form>
         <div class="hint">${g.isBluffr ? "Listen to the others and say something that fits. Don't get caught!" : `One word about <b>${esc(word)}</b>. Not too obvious!`}</div>`;
-      else act = `<div class="hint">${esc(nameOf(g.turn))} is thinking of a clue…<br>${g.isBluffr ? "Which word could they all mean? 🕵️" : "Watch for clues that don't quite fit. 👀"}</div>`;
+      else act = `<div class="hint">${esc(nameOf(g.turn))} is thinking of a clue…<br>${g.isBluffr ? "Which word could they all mean?" : "Watch for clues that don't quite fit."}</div>`;
     } else if (v.phase === "vote") {
       if (!imIn) act = `<div class="hint">You're out. Help the table in chat!</div>`;
       else act = `<div class="hint">Tap a player to <b>vote them out</b>.</div>` + (g.cycle < g.maxCycles
-        ? `<div class="row"><button class="btn ${g.myVote === "skip" ? "on" : "ghost"}" data-act="vote" data-id="skip">🔁 Keep going${g.myVote === "skip" ? " ✓" : ""}<small>No suspect yet</small></button></div>`
+        ? `<div class="row"><button class="btn ${g.myVote === "skip" ? "on" : ""}" data-act="vote" data-id="skip">Keep going${g.myVote === "skip" ? " ✓" : ""}<small>no suspect yet</small></button></div>`
         : `<div class="hint">Last round: you <b>have to</b> pick someone.</div>`);
     } else if (v.phase === "guess") {
-      act = g.isBluffr ? `<div class="hint" style="font-size:20px">🎯 You're caught! <b>Tap the secret word</b> below to steal the win.</div>` : `<div class="hint">${esc(nameOf(g.bluffr))} is guessing the word… 🤞</div>`;
+      act = g.isBluffr ? `<div class="hint loud">You're caught! Tap the secret word below to steal the win.</div>` : `<div class="hint">${esc(nameOf(g.bluffr))} is guessing the word…</div>`;
     } else if (v.phase === "role") act = `<div class="hint">Get ready…</div>`;
     desk = card + (act ? `<div class="act">${act}</div>` : "");
   }
@@ -412,10 +412,10 @@ function render(v) {
   let board = "";
   if (g && v.phase !== "lobby") {
     const guessing = v.phase === "guess" && g.isBluffr;
-    board = `<div class="head"><span>${g.topic.icon} ${esc(g.topic.name)}</span><small>${guessing ? "Which one is it?" : g.isBluffr && v.phase !== "reveal" ? "One of these is the secret" : ""}</small></div>` +
+    board = `<div class="head"><span>${esc(g.topic.name)}</span><small>${guessing ? "Which one is it?" : g.isBluffr && v.phase !== "reveal" ? "One of these is the secret" : ""}</small></div>` +
       g.topic.words.map((w, i) => {
         const cls = `tile ${g.secret === i ? "secret" : ""} ${g.guess === i && g.guess !== g.secret ? "wrong" : ""}`;
-        return guessing ? `<button class="${cls}" style="--i:${i}" data-act="guess" data-id="${i}">${esc(w)}</button>` : `<div class="${cls}" style="--i:${i}">${esc(w)}</div>`;
+        return guessing ? `<button class="${cls}" style="--i:${i}" data-act="guess" data-id="${i}"><span>${esc(w)}</span></button>` : `<div class="${cls}" style="--i:${i}"><span>${esc(w)}</span></div>`;
       }).join("");
     $("board").classList.toggle("guessing", guessing);
   }
@@ -433,8 +433,8 @@ function moment(v, nameOf) {
   const P = (id) => v.players.find((p) => p.id === id);
   if (v.phase === "role" && g.playing) {
     const front = g.isBluffr
-      ? `<div class="face front bluffr"><div class="big">${avatar(P(v.you)?.color ?? COLORS[0], 1, "sly")}</div><div class="w">You're the<br>Bluffr!</div><div class="p">You don't know the word. Topic: ${g.topic.icon} ${esc(g.topic.name)}. Listen, blend in, fake it.</div></div>`
-      : `<div class="face front"><div class="k">The secret word is</div><div class="topic">${g.topic.icon} ${esc(g.topic.name)}</div><div class="w">${esc(g.topic.words[g.secret])}</div><div class="p">One player doesn't know it. Prove you do, without giving it away!</div></div>`;
+      ? `<div class="face front bluffr"><div class="big">${avatar(P(v.you)?.color ?? COLORS[0], 1, "sly")}</div><div class="w">You're the<br>Bluffr!</div><div class="p">You don't know the word. Topic: ${esc(g.topic.name)}. Listen, blend in, fake it.</div></div>`
+      : `<div class="face front"><div class="k">The secret word is</div><div class="topic">${esc(g.topic.name)}</div><div class="w">${esc(g.topic.words[g.secret])}</div><div class="p">One player doesn't know it. Prove you do, without giving it away!</div></div>`;
     return `<div class="flip"><div class="inner"><div class="face back"><div class="m">${MASK}</div></div>${front}</div></div>`;
   }
   if (v.phase === "result") {
@@ -443,33 +443,33 @@ function moment(v, nameOf) {
     const line = `${tally.length - skips} vote${tally.length - skips === 1 ? "" : "s"} · ${skips} kept going`;
     if (!g.accused) {
       const alive = g.alive.map(P).filter(Boolean).slice(0, 5);
-      return `<div class="verdict"><div style="display:flex">${alive.map((p) => `<div style="width:70px;height:76px">${avatar(p.color, p.hat, "think")}</div>`).join("")}</div>
+      return `<div class="verdict"><div class="row">${alive.map((p) => avatar(p.color, p.hat, "think")).join("")}</div>
         <h2>Nobody's out!</h2><p>${line}</p><p>${g.cycle < g.maxCycles ? "Another round of clues…" : ""}</p></div>`;
     }
     const p = P(g.accused);
     const caught = g.accused === g.bluffr;
     return `<div class="verdict"><div class="who">${avatar(p?.color ?? "#888", p?.hat ?? 0, caught ? "shock" : "sad")}<div class="stamp ${caught ? "yes" : "no"}">${caught ? "BLUFFR!" : "INNOCENT"}</div></div>
       <h2>${esc(nameOf(g.accused))} ${g.accused === v.you ? "were" : "was"} ${caught ? "the Bluffr!" : "innocent"}</h2>
-      <p>${caught ? "But the Bluffr gets one guess at the word…" : "The Bluffr is still at the table… 😈"}</p><p>${line}</p></div>`;
+      <p>${caught ? "But the Bluffr gets one guess at the word…" : "The Bluffr is still at the table…"}</p><p>${line}</p></div>`;
   }
   if (v.phase === "reveal") {
-    if (closedFor === gameKey) return `<button class="btn gold peek" data-act="unpeek">🏆 Results</button>`;
+    if (closedFor === gameKey) return `<button class="btn pink peek" data-act="unpeek">Results</button>`;
     const b = P(g.bluffr);
     const head = g.winner === "crew" ? "The table wins!" : g.winner === "steal" ? "Stolen!" : "The Bluffr wins!";
     const iWon = won(g);
-    const scores = [...v.players].sort((a, z) => z.score - a.score).map((p, i) => `<div class="r ${p.id === v.you ? "mine" : ""}" style="--i:${i}">${avatar(p.color, p.hat, g.points[p.id] ? "grin" : "happy")}<span class="n">${esc(p.name)}${p.id === g.bluffr ? " 🎭" : ""}</span>${g.points[p.id] ? `<span class="plus">+${g.points[p.id]}</span>` : ""}<span class="tot">${p.score}</span></div>`).join("");
+    const scores = [...v.players].sort((a, z) => z.score - a.score).map((p, i) => `<div class="r ${p.id === v.you ? "mine" : ""}" style="--i:${i}">${avatar(p.color, p.hat, g.points[p.id] ? "grin" : "happy")}<span class="n">${esc(p.name)}${p.id === g.bluffr ? " (bluffr)" : ""}</span>${g.points[p.id] ? `<span class="plus">+${g.points[p.id]}</span>` : ""}<span class="tot">${p.score}</span></div>`).join("");
     const host = v.hostId === v.you;
     const btns = host
-      ? `<button class="btn gold" data-act="again" style="font-size:26px">Play again ▶</button><button class="btn ghost" data-act="lobby">Lobby</button>`
+      ? `<button class="btn pink big" data-act="again">Play again →</button><button class="btn" data-act="lobby">Lobby</button>`
       : v.kind === "quick" ? `<div class="why">Next game in <b data-count></b>s</div>` : `<div class="why">Waiting for the host…</div>`;
-    return `<div class="final box"><button class="chip icon close" data-act="peek" aria-label="See the table">✕</button>
-      <div class="head ${g.playing && !iWon ? "lose" : ""}">${head}</div>
-      ${g.playing ? `<div class="you">${iWon ? "You won! 🏆" : "You lost… 💀"}</div>` : ""}
-      <div class="reveal"><div style="text-align:center">${avatar(b?.color ?? "#888", b?.hat ?? 1, g.winner === "crew" ? "sad" : "grin")}<div style="font-weight:900">${esc(nameOf(g.bluffr))} ${g.bluffr === v.you ? "were" : "was"} the Bluffr</div></div>
-        <div class="card"><div class="k">${g.topic.icon} The word was</div><div class="w">${esc(g.topic.words[g.secret])}</div></div></div>
+    return `<div class="final sheet"><button class="link close" data-act="peek" aria-label="See the table">close</button>
+      <div class="head"><span class="ink" data-text="${esc(head)}">${esc(head)}</span></div>
+      ${g.playing ? `<div class="you ${iWon ? "" : "lose"}"><span>${iWon ? "You won" : "You lost"}</span></div>` : ""}
+      <div class="reveal"><div class="who">${avatar(b?.color ?? "#888", b?.hat ?? 1, g.winner === "crew" ? "sad" : "grin")}<div>${esc(nameOf(g.bluffr))} ${g.bluffr === v.you ? "were" : "was"} the Bluffr</div></div>
+        <div class="card"><div class="k">The word was</div><div class="w">${esc(g.topic.words[g.secret])}</div></div></div>
       <div class="why">${esc(g.why)}</div>
       <div class="scores">${scores}</div>
-      <div class="row">${btns}<button class="btn ghost" data-act="home">Leave</button></div></div>`;
+      <div class="row">${btns}<button class="link" data-act="home">Leave</button></div></div>`;
   }
   return "";
 }
@@ -510,7 +510,7 @@ function tickTimer() {
   if (!show) return;
   const sec = Math.ceil(left / 1000);
   $("clockNum").textContent = sec;
-  $("clockRun").style.strokeDashoffset = 106.8 * (1 - Math.min(1, left / span));
+  $("clockRun").style.strokeDashoffset = 100.5 * (1 - Math.min(1, left / span));
   const g = view.game;
   const mine = (view.phase === "clue" && g.turn === view.you) || (view.phase === "vote" && g.alive.includes(view.you) && !g.voted.includes(view.you)) || (view.phase === "guess" && g.isBluffr);
   const hurry = mine && sec <= 5;
