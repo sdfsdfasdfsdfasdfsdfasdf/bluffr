@@ -327,7 +327,7 @@ function render(v) {
     const s = v.settings;
     let html = "";
     if (v.kind === "party") html += `<div class="ticket"><div><div class="k">Party code</div><div class="code">${esc(v.code)}</div></div><button class="btn yellow" data-act="copy">Invite</button></div>`;
-    if (v.kind === "quick") html += `<div class="waiting">Finding players<span class="dots"><b>.</b><b>.</b><b>.</b></span> Bots fill any empty seats.</div>`;
+    if (v.kind === "quick") html += `<div class="waiting">${v.startsIn ? `Starting in <b data-count></b>s.` : `Finding players<span class="dots"><b>.</b><b>.</b><b>.</b></span>`} Bots fill any empty seats.</div>`;
     if (host) {
       const topics = [["random", "Random"], ...Object.entries(TOPICS).map(([k, t]) => [k, esc(t.name)])];
       html += `<div class="opts">
@@ -380,14 +380,14 @@ function render(v) {
     const t = talk.get(p.id);
     const chatty = t && t.until > Date.now() ? `<div class="talk">${esc(t.text.slice(0, 40))}</div>` : "";
     const past = g ? g.clues.filter((c) => c.pid === p.id && c.cycle < g.cycle).map((c) => `<span>${esc(c.text)}</span>`).join("") : "";
-    const tags = [p.id === v.you && "YOU", p.bot && "bot", !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
+    const tags = [p.id === v.you && "YOU", p.bot && "bot", p.left ? "left" : !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
     let extra = "";
     if (v.phase === "vote" && inGame && g.voted.includes(p.id)) extra += `<div class="check">✔</div>`;
     if (g?.lastVote) {
       const from = Object.entries(g.lastVote).filter(([, t2]) => t2 === p.id).map(([id], n) => `<i style="--c:${v.players.find((x) => x.id === id)?.color ?? "#888"};--n:${n}" title="${esc(nameOf(id))}"></i>`).join("");
       if (from) extra += `<div class="tokens">${from}</div>`;
     }
-    if (v.phase === "lobby" && host && p.id !== v.you) extra += `<button class="kick" data-act="kick" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`;
+    if (v.phase === "lobby" && host && p.id !== v.you && !p.left) extra += `<button class="kick" data-act="kick" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`;
     const crown = v.phase === "lobby" && p.id === v.hostId ? `<div class="crown">host</div>` : "";
     const sub = g ? `<span class="pts">${p.score} pts</span>${tags ? `<span>${tags}</span>` : ""}` : tags;
     const tag = votable ? "button" : "div";
@@ -522,7 +522,9 @@ function banner(v, nameOf) {
 let lastSec = -1;
 function tickTimer() {
   const left = Math.max(0, endsAt - Date.now());
-  const show = !!(endsAt && span && view && view.phase !== "lobby" && view.phase !== "reveal" && view.phase !== "role");
+  // a computer player's turn has a long safety deadline but answers in a few seconds, so its countdown would mislead
+  const botTurn = view?.phase === "clue" && view.players.find((p) => p.id === view.game?.turn)?.bot;
+  const show = !!(endsAt && span && view && !botTurn && view.phase !== "lobby" && view.phase !== "reveal" && view.phase !== "role");
   $("clock").hidden = !show;
   for (const el of document.querySelectorAll("[data-count]")) el.textContent = Math.ceil(left / 1000);
   if (!show) return;

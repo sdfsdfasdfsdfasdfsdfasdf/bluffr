@@ -115,7 +115,7 @@ export class GameRoom extends DurableObject {
   dropMissing() {
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment();
-      if (att?.id && !this.room.player(att.id)) { ws.serializeAttachment({ code: att.code, id: null }); this.refuse(ws, "You left the game."); }
+      if (att?.id && (!this.room.player(att.id) || this.room.player(att.id).left)) { ws.serializeAttachment({ code: att.code, id: null }); this.refuse(ws, "You left the game."); }
     }
   }
 

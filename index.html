@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <!-- Every file is loaded as name?v=N. Bump N on each release so a browser never mixes old and new files. -->
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script type="importmap">
 { "imports": {
-  "./app.js": "./app.js?v=8", "./avatar.js": "./avatar.js?v=8", "./music.js": "./music.js?v=8",
-  "./shared/room.js": "./shared/room.js?v=8", "./shared/brain.js": "./shared/brain.js?v=8", "./shared/words.js": "./shared/words.js?v=8"
+  "./app.js": "./app.js?v=9", "./avatar.js": "./avatar.js?v=9", "./music.js": "./music.js?v=9",
+  "./shared/room.js": "./shared/room.js?v=9", "./shared/brain.js": "./shared/brain.js?v=9", "./shared/words.js": "./shared/words.js?v=9"
 } }
 </script>
 <script>
@@ -25,7 +25,7 @@
   try {
     const s = new URLSearchParams(location.search).get("style");
     if (s) localStorage.setItem("bluffr.style", s);
-    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=8">'); }
+    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=9">'); }
   } catch {}
 </script>
 </head>
@@ -125,6 +125,6 @@
 
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

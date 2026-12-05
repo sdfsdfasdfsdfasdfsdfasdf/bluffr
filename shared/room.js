@@ -68,6 +68,7 @@ export class Room {
       p.connected = true; p.goneAt = 0;
     } else {
       // a full room makes space for a real person by dropping a computer player between games
+      if (!this.inPlay()) this.prune();
       if (this.s.players.length >= MAX_PLAYERS) {
         const bot = !this.inPlay() && this.s.players.find((x) => x.bot);
         if (!bot) return { error: "That party is full." };
@@ -103,10 +104,15 @@ export class Room {
   remove(id, now) {
     const i = this.s.players.findIndex((p) => p.id === id);
     if (i < 0) return;
-    const [p] = this.s.players.splice(i, 1);
+    const p = this.s.players[i];
+    const g0 = this.s.game;
+    // someone who walks out of a game stays on the table, marked as gone, until the next game,
+    // so their clues and the results still make sense to everyone else
+    if (!p.bot && g0 && this.s.phase !== "lobby" && g0.order.includes(id)) { p.left = true; p.connected = false; p.token = null; p.goneAt = now; }
+    else this.s.players.splice(i, 1);
     if (!p.bot) this.say(`${p.name} left`);
     this.passHost();
-    if (!this.humans().some((x) => x.connected)) { this.s.emptyAt = now + (this.humans().length ? T.empty : 500); this.s.startAt = 0; }
+    if (!this.humans().some((x) => x.connected)) { this.s.emptyAt = now + (this.humans().some((x) => !x.left) ? T.empty : 500); this.s.startAt = 0; }
     const g = this.s.game;
     if (!g || !this.inPlay() || !g.alive.includes(id)) return;
     const turnAt = g.order.indexOf(id);
@@ -240,7 +246,10 @@ export class Room {
     this.s.startAt = this.s.kind === "quick" ? now + T.quickAgain : 0;
   }
 
+  prune() { this.s.players = this.s.players.filter((p) => !p.left); }
+
   toLobby(now) {
+    this.prune();
     this.s.phase = "lobby"; this.s.game = null; this.s.deadline = 0; this.s.botAt = 0; this.s.stamp++;
     this.s.startAt = this.s.kind === "quick" ? now + T.quickStart : 0;
   }
@@ -372,7 +381,7 @@ export class Room {
       code: s.code, kind: s.kind, phase: s.phase, you: id, hostId: s.kind === "quick" ? null : s.hostId, settings: s.settings,
       left: s.deadline ? Math.max(0, s.deadline - now) : 0,
       startsIn: s.startAt ? Math.max(0, s.startAt - now) : 0,
-      players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, hat: p.hat ?? 0, bot: p.bot, connected: p.connected, score: p.score })),
+      players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, hat: p.hat ?? 0, bot: p.bot, connected: p.connected, left: !!p.left, score: p.score })),
       chat: s.chat,
     };
     if (!g) return v;

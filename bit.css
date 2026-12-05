@@ -218,8 +218,9 @@
   [data-theme="bit"] #bannerText { font-size: 14px; }
   [data-theme="bit"] .btns .wide { font-size: 20px; }
   [data-theme="bit"] .btns .btn:not(.wide) { font-size: 14px; }
-  [data-theme="bit"] .seat .plate { font-size: 11px; }
-  [data-theme="bit"] .bubble { font-size: 14px; }
+  [data-theme="bit"] .seat .plate { font-size: 10px; letter-spacing: 0; padding: 1px 4px; }
+  [data-theme="bit"] .seat .past span { font-size: 10px; }
+  [data-theme="bit"] .bubble { font-size: 12px; }
   [data-theme="bit"] .card .w { font-size: 22px; }
   [data-theme="bit"] .flip .w { font-size: 40px; }
   [data-theme="bit"] #room { padding-top: 8px; }

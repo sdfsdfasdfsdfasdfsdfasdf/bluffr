@@ -125,7 +125,7 @@ footer { font: 400 12px var(--mono); text-align: center; text-transform: upperca
 .chatBtn i { position: absolute; top: 0; right: -10px; width: 10px; height: 10px; background: var(--pink); border: 2px solid var(--ink); border-radius: 50%; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
-.main { display: grid; gap: 22px; min-width: 0; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
 .main > :empty { display: none; }
 
 /* seats around the table */
@@ -149,7 +149,7 @@ footer { font: 400 12px var(--mono); text-align: center; text-transform: upperca
 .bubble.dots b { display: inline-block; animation: dot 1s infinite; }
 .bubble.dots b:nth-child(2) { animation-delay: .15s; } .bubble.dots b:nth-child(3) { animation-delay: .3s; }
 .bubble.skip { color: var(--dim); box-shadow: none; border-style: dashed; }
-.talk { position: absolute; top: 4px; left: 72%; z-index: 4; max-width: 140px; background: var(--pink); color: var(--ink); padding: 2px 7px; font: 700 11px/1.25 var(--mono); transform: rotate(4deg); mix-blend-mode: multiply; animation: talk .25s both; }
+.talk { position: absolute; top: 4px; left: 72%; z-index: 3; pointer-events: none; max-width: 140px; background: var(--pink); color: var(--ink); padding: 2px 7px; font: 700 11px/1.25 var(--mono); transform: rotate(4deg); mix-blend-mode: multiply; animation: talk .25s both; }
 .seat.turn .av::before { content: ""; position: absolute; inset: -6px -10px 0; border: 3px solid var(--pink); border-radius: 50% 46% 52% 48%; transform: rotate(-6deg); animation: wobble 1.2s ease-in-out infinite; }
 .seat.turn .av .blob { animation: nod 1s ease-in-out infinite; }
 .seat .blob .eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; animation-delay: var(--blink, 0s); }
@@ -158,7 +158,7 @@ footer { font: 400 12px var(--mono); text-align: center; text-transform: upperca
 .seat.out .plate { text-decoration: line-through; text-decoration-thickness: 3px; background: none; }
 .seat.away .av { opacity: .5; }
 .seat.votable { cursor: pointer; }
-.seat.votable .av::after { content: "vote out?"; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%) rotate(-4deg); font: 700 12px var(--mono); background: var(--ink); color: var(--paper); padding: 1px 6px; opacity: 0; white-space: nowrap; }
+.seat.votable .av::after { content: "vote out?"; position: absolute; left: 50%; top: 42%; z-index: 2; transform: translateX(-50%) rotate(-4deg); font: 700 12px var(--mono); background: var(--ink); color: var(--paper); padding: 1px 6px; opacity: 0; white-space: nowrap; }
 .seat.votable:hover .av::after { opacity: 1; }
 .seat.votable:hover .av .blob { transform: translateY(-4px); }
 .seat.picked .av::before { content: ""; position: absolute; inset: -8px -12px -2px; border: 4px solid var(--pink); border-radius: 48% 52% 45% 55%; transform: rotate(8deg); }
@@ -189,14 +189,14 @@ footer { font: 400 12px var(--mono); text-align: center; text-transform: upperca
 .act .hint b { background: var(--yellow); font-weight: 700; padding: 0 3px; }
 .act .hint.loud { font: 800 22px/1.1 var(--display); text-transform: uppercase; }
 .clue { display: flex; gap: 0; border: 3px solid var(--ink); background: var(--paper2); box-shadow: 6px 6px 0 var(--pink); animation: nudge 2s ease-in-out infinite; }
-.clue input { flex: 1; border: 0; font-size: 24px; text-transform: lowercase; background: transparent; }
+.clue input { flex: 1; min-width: 0; width: 100%; border: 0; font-size: 24px; text-transform: lowercase; background: transparent; }
 .clue input:focus { box-shadow: none; }
 .clue .btn { box-shadow: none; border-width: 0 0 0 3px; background: var(--yellow); }
 .clue .btn:hover { transform: none; box-shadow: none; background: var(--pink); }
 .act .row { display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* the 16 words */
-.board { display: grid; grid-template-columns: repeat(4, 1fr); border: 3px solid var(--ink); background: var(--paper2); }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 3px solid var(--ink); background: var(--paper2); }
 .board .head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px 4px; border-bottom: 3px solid var(--ink); font: 800 22px var(--display); text-transform: uppercase; letter-spacing: -.02em; }
 .board .head small { font: 400 12px var(--mono); text-transform: none; }
 .tile { border: 0; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); padding: 14px 4px 12px; text-align: center; font: 700 clamp(12px, 2.1vw, 17px)/1.1 var(--display); background: none; color: var(--ink); overflow-wrap: anywhere; animation: fadeup .3s both; animation-delay: calc(var(--i) * 20ms); position: relative; }
@@ -323,11 +323,14 @@ aside { position: sticky; top: 12px; display: flex; flex-direction: column; gap:
   #sound, #music { display: none; }
   .clock { width: 42px; height: 42px; }
   .stage { gap: 46px 2px; padding: 50px 0 10px; }
-  .seat { width: 84px; }
-  .seat .av { width: 72px; height: 78px; }
-  .seat .plate { font-size: 12px; max-width: 82px; padding: 1px 5px; }
-  .bubble { font-size: 14px; padding: 2px 6px 1px; max-width: 110px; }
-  .talk { left: 50%; max-width: 96px; font-size: 10px; }
+  .seat { width: 68px; }
+  .seat .av { width: 60px; height: 66px; }
+  .seat .plate { font-size: 11px; max-width: 70px; padding: 1px 4px; }
+  .seat .kick { right: -2px; }
+  .seat .sub { font-size: 9px; gap: 3px; }
+  .seat .past span { font-size: 10px; padding: 0 3px; }
+  .bubble { font-size: 13px; padding: 2px 5px 1px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+  .talk { left: 50%; max-width: 84px; font-size: 10px; }
   .tile { padding: 11px 2px 9px; }
   .card { width: 160px; min-height: 100px; }
   .card .w { font-size: 24px; }
