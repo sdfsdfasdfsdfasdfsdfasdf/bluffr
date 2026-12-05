@@ -74,7 +74,8 @@ export function makeBrain(ai = null) {
         }
         return pick(Math.random() < 0.75 && subtle.length ? subtle : mine);
       }
-      const said = clues.filter((c) => c.text !== "…");
+      // only this round's clues are about the word in play
+      const said = clues.filter((c) => c.text !== "…" && c.cycle === ctx.cycle);
       const guessed = await aiRank(topic, said);
       const best = rank(topic, said)[0];
       const target = guessed ?? (best.n >= 1 ? best.i : null);
@@ -95,11 +96,11 @@ export function makeBrain(ai = null) {
       const others = alive.filter((id) => id !== me);
       let judge, ratings = {};
       if (ctx.isBluffr) {
-        const best = rank(topic, clues.filter((c) => c.pid !== me))[0];
+        const best = rank(topic, clues.filter((c) => c.pid !== me && c.cycle === ctx.cycle))[0];
         judge = topic.words[best.i];
       } else {
         judge = topic.words[ctx.secret];
-        const unknown = clues.filter((c) => c.text !== "…" && c.pid !== me && !fits(c.text, judge)).map((c) => c.text);
+        const unknown = clues.filter((c) => c.text !== "…" && c.pid !== me && c.cycle === ctx.cycle && !fits(c.text, judge)).map((c) => c.text);
         ratings = await aiRate(judge.word, unknown);
       }
       const scored = others.map((id) => {
@@ -107,9 +108,12 @@ export function makeBrain(ai = null) {
         let total = 0, worst = null, worstScore = -Infinity;
         for (const c of mine) {
           let s;
+          // the crew checks each clue against the word of its own round; the Bluffr only has a guess for this one
+          if (c.cycle !== ctx.cycle && c.w == null) continue;
+          const w = c.w != null ? topic.words[c.w] : judge;
           if (c.text === "…") s = 1.8;
-          else if (fits(c.text, judge)) s = -1;
-          else if (norm(c.text) in ratings) s = (5 - ratings[norm(c.text)]) / 3;
+          else if (fits(c.text, w)) s = -1;
+          else if (c.cycle === ctx.cycle && norm(c.text) in ratings) s = (5 - ratings[norm(c.text)]) / 3;
           // a word that clearly belongs to something else is more suspicious than a free-form one
           else if (topic.vague.some((k) => same(k, c.text))) s = 0.3;
           else s = topic.words.some((w) => fits(c.text, w)) ? 1.5 : 0.8;
@@ -129,7 +133,7 @@ export function makeBrain(ai = null) {
     },
 
     async guess(ctx) {
-      const said = ctx.clues.filter((c) => c.pid !== ctx.me);
+      const said = ctx.clues.filter((c) => c.pid !== ctx.me && c.cycle === ctx.cycle);
       const smart = await aiRank(ctx.topic, said);
       if (smart !== null && Math.random() < 0.7) return smart;
       const ranked = rank(ctx.topic, said);

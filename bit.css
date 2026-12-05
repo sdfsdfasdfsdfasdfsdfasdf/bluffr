@@ -225,3 +225,24 @@
   [data-theme="bit"] .flip .w { font-size: 40px; }
   [data-theme="bit"] #room { padding-top: 8px; }
 }
+
+/* voting and new words */
+[data-theme="bit"] .hint.loud.vote { font: 700 20px var(--display); color: var(--yellow); text-transform: uppercase; letter-spacing: .03em; }
+[data-theme="bit"] .btn.pick { font: 700 16px var(--display); --b: #3b2a57; box-shadow: var(--bevel); }
+[data-theme="bit"] .btn.pick i { border-radius: 0; border-color: var(--well); }
+[data-theme="bit"] .btn.pick.on { --b: var(--pink); --t: #2a0a1d; }
+[data-theme="bit"] .btn.keep { --b: var(--teal); --t: #062521; box-shadow: var(--bevel); }
+[data-theme="bit"] .btn.keep.on { --b: var(--purple); --t: #fff; }
+[data-theme="bit"] .card .newTag { margin-left: 0; font: 700 10px var(--label); background: var(--pink); color: #2a0a1d; }
+[data-theme="bit"] .card.fresh { box-shadow: var(--bevel), 0 0 0 3px var(--pink); }
+[data-theme="bit"] .hint.was b { color: var(--ink); }
+[data-theme="bit"] .tile.used { color: var(--dim); opacity: .7; }
+[data-theme="bit"] .tile.used em { font: 500 9px var(--label); }
+[data-theme="bit"] .final .btn.leave { font-size: 14px; }
+[data-theme="bit"] #leaveBtn:hover { background: var(--red); }
+@media (max-width: 560px) {
+  [data-theme="bit"] .hint.loud.vote { font-size: 16px; }
+  [data-theme="bit"] .btn.pick { font-size: 14px; padding: 8px 10px; }
+  .btn.pick { font-size: 15px; }
+  .bar .link { padding: 5px 6px; font-size: 10px; }
+}

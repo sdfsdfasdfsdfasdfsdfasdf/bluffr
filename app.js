@@ -223,12 +223,17 @@ $("joinForm").onsubmit = (e) => {
   SFX.pop();
   enter(code, null);
 };
-$("leave").onclick = () => {
+// leaving is free once you can't change the game any more: in the lobby, after it ends, or once you're voted out
+function leaveGame() {
   if (!link) return;
-  if (view && view.phase !== "lobby" && view.phase !== "reveal" && !confirm("Leave this game?")) return;
+  const g = view?.game;
+  const stuck = view && !["lobby", "reveal"].includes(view.phase) && g?.alive.includes(view.you);
+  if (stuck && !confirm("Leave this game?")) return;
   link.send({ t: "leave" });
   goHome();
-};
+}
+$("leave").onclick = leaveGame;
+$("leaveBtn").onclick = leaveGame;
 $("name").value = store(localStorage, "bluffr.name") || "";
 
 /* ---------- chat ---------- */
@@ -260,7 +265,7 @@ document.addEventListener("click", async (e) => {
   if (act === "vote") { link.send({ t: "vote", target: id }); SFX.click(); }
   else if (act === "guess") link.send({ t: "guess", i: +id });
   else if (act === "kick") link.send({ t: "kick", id });
-  else if (act === "home") { link.send({ t: "leave" }); goHome(); }
+  else if (act === "home") leaveGame();
   else if (act === "peek") { closedFor = gameKey; render(view); }
   else if (act === "unpeek") { closedFor = ""; render(view); }
   else if (act === "topic") link.send({ t: "settings", topic: id });
@@ -379,7 +384,8 @@ function render(v) {
     }
     const t = talk.get(p.id);
     const chatty = t && t.until > Date.now() ? `<div class="talk">${esc(t.text.slice(0, 40))}</div>` : "";
-    const past = g ? g.clues.filter((c) => c.pid === p.id && c.cycle < g.cycle).map((c) => `<span>${esc(c.text)}</span>`).join("") : "";
+    const oldWord = (c) => { const w = g.oldWords?.[c.cycle - 1]; return w != null ? ` title="about ${esc(g.topic.words[w])}"` : ""; };
+    const past = g ? g.clues.filter((c) => c.pid === p.id && c.cycle < g.cycle).map((c) => `<span${oldWord(c)}>${esc(c.text)}</span>`).join("") : "";
     const tags = [p.id === v.you && "YOU", p.bot && "bot", p.left ? "left" : !p.connected && "away", inGame === false && "watching"].filter(Boolean).join(" · ");
     let extra = "";
     if (v.phase === "vote" && inGame && g.voted.includes(p.id)) extra += `<div class="check">✔</div>`;
@@ -407,22 +413,32 @@ function render(v) {
     let card;
     if (!g.playing) card = `<div class="card watch"><div class="k">${esc(g.topic.name)}</div><div class="w">Watching</div></div>`;
     else if (g.isBluffr) card = `<div class="card bluffr"><div class="m">${MASK}</div><div class="w">BLUFFR</div><div class="k">Topic: ${esc(g.topic.name)}</div></div>`;
-    else card = `<div class="card"><div class="k">Secret word</div><div class="w">${esc(word ?? "?")}</div></div>`;
+    else card = `<div class="card ${g.cycle > 1 ? "fresh" : ""}">${g.cycle > 1 ? `<div class="newTag">New word!</div>` : ""}<div class="k">Secret word${g.cycle > 1 ? ` · round ${g.cycle}` : ""}</div><div class="w">${esc(word ?? "?")}</div></div>`;
     let act = "";
     const imIn = g.alive.includes(v.you);
+    const lastWord = g.oldWords?.length && v.phase === "clue" ? `<div class="hint was">Last round's word was <b>${esc(g.topic.words[g.oldWords[g.oldWords.length - 1]])}</b>. ${g.isBluffr ? "This round has a new one." : "Here's a new one."}</div>` : "";
     if (v.phase === "clue") {
       if (g.turn === v.you) act = `<form id="clueForm" class="clue"><input id="clue" maxlength="20" placeholder="${g.isBluffr ? "Fake it…" : "One word…"}" autocomplete="off" aria-label="Your clue"><button class="btn">Say it</button></form>
         <div class="hint">${g.isBluffr ? "Listen to the others and say something that fits. Don't get caught!" : `One word about <b>${esc(word)}</b>. Not too obvious!`}</div>`;
       else act = `<div class="hint">${esc(nameOf(g.turn))} is thinking of a clue…<br>${g.isBluffr ? "Which word could they all mean?" : "Watch for clues that don't quite fit."}</div>`;
     } else if (v.phase === "vote") {
-      if (!imIn) act = `<div class="hint">You're out. Help the table in chat!</div>`;
-      else act = `<div class="hint">Tap a player to <b>vote them out</b>.</div>` + (g.cycle < g.maxCycles
-        ? `<div class="row"><button class="btn ${g.myVote === "skip" ? "on" : ""}" data-act="vote" data-id="skip">Keep going${g.myVote === "skip" ? " ✓" : ""}<small>no suspect yet</small></button></div>`
-        : `<div class="hint">Last round: you <b>have to</b> pick someone.</div>`);
+      if (!imIn) act = `<div class="hint">You're out. Help the table in chat, or leave.</div><div class="row"><button class="btn" data-act="home">Leave game</button></div>`;
+      else {
+        const picks = g.order.filter((id) => id !== v.you && g.alive.includes(id)).map((id) => {
+          const p = v.players.find((x) => x.id === id);
+          const on = g.myVote === id;
+          return `<button class="btn pick ${on ? "on" : ""}" style="--c:${p?.color ?? "#888"}" data-act="vote" data-id="${id}"><i></i>${esc(nameOf(id))}${on ? " ✓" : ""}</button>`;
+        }).join("");
+        const keep = g.cycle < g.maxCycles
+          ? `<button class="btn keep ${g.myVote === "skip" ? "on" : ""}" data-act="vote" data-id="skip">Keep going${g.myVote === "skip" ? " ✓" : ""}<small>new word, more clues</small></button>`
+          : "";
+        act = `<div class="hint loud vote">${g.myVote ? "Vote in! You can still change it." : "Vote now! Who's the Bluffr?"}</div>
+          <div class="picks">${picks}</div>${keep ? `<div class="row">${keep}</div>` : `<div class="hint">Last round: you <b>have to</b> pick someone.</div>`}`;
+      }
     } else if (v.phase === "guess") {
       act = g.isBluffr ? `<div class="hint loud">You're caught! Tap the secret word below to steal the win.</div>` : `<div class="hint">${esc(nameOf(g.bluffr))} is guessing the word…</div>`;
     } else if (v.phase === "role") act = `<div class="hint">Get ready…</div>`;
-    desk = card + (act ? `<div class="act">${act}</div>` : "");
+    desk = card + (act || lastWord ? `<div class="act">${lastWord}${act}</div>` : "");
   }
   if (paint("desk", desk) && v.phase === "clue" && g.turn === v.you) setTimeout(() => $("clue")?.focus({ preventScroll: matchMedia("(pointer: coarse)").matches }));
 
@@ -432,7 +448,9 @@ function render(v) {
     const guessing = v.phase === "guess" && g.isBluffr;
     board = `<div class="head"><span>${esc(g.topic.name)}</span><small>${guessing ? "Which one is it?" : g.isBluffr && v.phase !== "reveal" ? "One of these is the secret" : ""}</small></div>` +
       g.topic.words.map((w, i) => {
-        const cls = `tile ${g.secret === i ? "secret" : ""} ${g.guess === i && g.guess !== g.secret ? "wrong" : ""}`;
+        const round = g.oldWords?.indexOf(i) ?? -1;
+        const cls = `tile ${g.secret === i ? "secret" : ""} ${g.guess === i && g.guess !== g.secret ? "wrong" : ""} ${round >= 0 && g.secret !== i ? "used" : ""}`;
+        if (round >= 0 && g.secret !== i && !guessing) return `<div class="${cls}" style="--i:${i}" title="Round ${round + 1}'s word"><span>${esc(w)}</span><em>round ${round + 1}</em></div>`;
         return guessing ? `<button class="${cls}" style="--i:${i}" data-act="guess" data-id="${i}"><span>${esc(w)}</span></button>` : `<div class="${cls}" style="--i:${i}"><span>${esc(w)}</span></div>`;
       }).join("");
     $("board").classList.toggle("guessing", guessing);
@@ -462,7 +480,7 @@ function moment(v, nameOf) {
     if (!g.accused) {
       const alive = g.alive.map(P).filter(Boolean).slice(0, 5);
       return `<div class="verdict"><div class="row">${alive.map((p) => avatar(p.color, p.hat, "think")).join("")}</div>
-        <h2>Nobody's out!</h2><p>${line}</p><p>${g.cycle < g.maxCycles ? "Another round of clues…" : ""}</p></div>`;
+        <h2>Nobody's out!</h2><p>${line}</p><p>${g.cycle < g.maxCycles ? "Next round: a brand new word!" : ""}</p></div>`;
     }
     const p = P(g.accused);
     const caught = g.accused === g.bluffr;
@@ -487,7 +505,7 @@ function moment(v, nameOf) {
         <div class="card"><div class="k">The word was</div><div class="w">${esc(g.topic.words[g.secret])}</div></div></div>
       <div class="why">${esc(g.why)}</div>
       <div class="scores">${scores}</div>
-      <div class="row">${btns}<button class="link" data-act="home">Leave</button></div></div>`;
+      <div class="row">${btns}<button class="btn leave" data-act="home">Leave game</button></div></div>`;
   }
   return "";
 }
@@ -498,6 +516,8 @@ function sounds(p, v) {
   if (v.players.length > p.players.length && v.phase === "lobby") SFX.join();
   if (v.phase !== p.phase) {
     if (v.phase === "role") SFX.whoosh();
+    if (v.phase === "vote" && g.alive.includes(v.you)) { SFX.turn(); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([60, 60, 60]); }
+    if (v.phase === "clue" && pg && g.cycle > pg.cycle && g.playing) SFX.whoosh();
     if (v.phase === "result") (g.accused && g.accused === g.bluffr ? SFX.caught : g.accused ? SFX.miss : SFX.click)();
     if (v.phase === "reveal" && g.playing) {
       if (won(g)) { SFX.win(); confetti(); } else SFX.lose();
@@ -513,7 +533,7 @@ function banner(v, nameOf) {
   if (v.phase === "lobby") return v.startsIn ? "Game starting soon!" : v.kind === "party" ? "Party lobby" : "Getting ready";
   if (v.phase === "role") return "Check your card…";
   if (v.phase === "clue") return g.turn === v.you ? "Your turn: give one word!" : `${nameOf(g.turn)} is giving a clue`;
-  if (v.phase === "vote") return "Who's the Bluffr?";
+  if (v.phase === "vote") return !g.alive.includes(v.you) ? "The table is voting…" : g.myVote ? "Waiting for votes…" : "Vote now!";
   if (v.phase === "result") return !g.accused ? "No one is out" : g.accused === g.bluffr ? "Caught!" : "Wrong person!";
   if (v.phase === "guess") return g.isBluffr ? "Guess the word to steal it!" : "Last chance for the Bluffr…";
   return g.winner === "crew" ? "The table wins!" : g.winner === "steal" ? "The Bluffr stole it!" : "The Bluffr wins!";

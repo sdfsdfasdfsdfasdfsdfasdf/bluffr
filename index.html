@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <!-- Every file is loaded as name?v=N. Bump N on each release so a browser never mixes old and new files. -->
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script type="importmap">
 { "imports": {
-  "./app.js": "./app.js?v=9", "./avatar.js": "./avatar.js?v=9", "./music.js": "./music.js?v=9",
-  "./shared/room.js": "./shared/room.js?v=9", "./shared/brain.js": "./shared/brain.js?v=9", "./shared/words.js": "./shared/words.js?v=9"
+  "./app.js": "./app.js?v=10", "./avatar.js": "./avatar.js?v=10", "./music.js": "./music.js?v=10",
+  "./shared/room.js": "./shared/room.js?v=10", "./shared/brain.js": "./shared/brain.js?v=10", "./shared/words.js": "./shared/words.js?v=10"
 } }
 </script>
 <script>
@@ -25,7 +25,7 @@
   try {
     const s = new URLSearchParams(location.search).get("style");
     if (s) localStorage.setItem("bluffr.style", s);
-    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=9">'); }
+    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=10">'); }
   } catch {}
 </script>
 </head>
@@ -83,7 +83,7 @@
     <h2 class="sectionHead">How it works</h2>
     <div class="step"><div class="num">1</div><div class="art" id="art1"></div><h3>Get the word</h3><p>Everyone gets the same topic and secret word. Except one: the <b>Bluffr</b>.</p></div>
     <div class="step"><div class="num">2</div><div class="art" id="art2"></div><h3>One word each</h3><p>Give a clue. Too obvious and the Bluffr catches on. Too vague and you look guilty.</p></div>
-    <div class="step"><div class="num">3</div><div class="art" id="art3"></div><h3>Vote, or not</h3><p>Vote out the faker, or go another round if nobody stands out. Three rounds max.</p></div>
+    <div class="step"><div class="num">3</div><div class="art" id="art3"></div><h3>Vote, or not</h3><p>Vote out the faker, or skip to a new round with a new word. Three rounds max.</p></div>
     <div class="step"><div class="num">4</div><div class="art" id="art4"></div><h3>Last laugh</h3><p>A caught Bluffr still wins if they can name the secret word.</p></div>
   </section>
   <footer>3–8 players · free · no sign-up · printed in pink &amp; blue</footer>
@@ -101,6 +101,7 @@
     <button class="link" id="music" aria-label="Music on or off">Music on</button>
     <button class="link" id="sound" aria-label="Sound on or off">Sound on</button>
     <button class="link chatBtn" id="chatBtn" aria-label="Open chat">Chat<i id="unread" hidden></i></button>
+    <button class="link" id="leaveBtn" aria-label="Leave game">Leave</button>
   </div>
 
   <div class="layout">
@@ -125,6 +126,6 @@
 
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

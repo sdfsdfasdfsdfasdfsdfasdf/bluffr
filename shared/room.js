@@ -141,7 +141,7 @@ export class Room {
     const order = [...ids].sort(() => Math.random() - 0.5);
     // the Bluffr never has to go first: they would have nothing to go on
     if (order[0] === bluffr) order.push(order.shift());
-    this.s.game = { topic: topicId, secret, bluffr, order, alive: [...ids], turn: null, cycle: 1, clues: [], votes: {}, lastVote: null, accused: null, guess: null, winner: null, why: "", points: {} };
+    this.s.game = { topic: topicId, secret, words: [secret], bluffr, order, alive: [...ids], turn: null, cycle: 1, clues: [], votes: {}, lastVote: null, accused: null, guess: null, winner: null, why: "", points: {} };
     this.s.phase = "role";
     this.s.deadline = now + T.role;
     this.s.botAt = 0; this.s.startAt = 0; this.s.stamp++;
@@ -222,6 +222,11 @@ export class Room {
     if (g.alive.length <= 2) return this.finish("bluffr", "Only the Bluffr and one other player are left.", now);
     if (g.cycle >= MAX_CYCLES) return this.finish("bluffr", "The last vote missed.", now);
     g.cycle++; g.accused = null;
+    // every new round of clues is about a fresh secret word from the same topic
+    g.words ||= [g.secret];
+    const n = TOPICS[g.topic].words.length;
+    const fresh = [...Array(n).keys()].filter((i) => !g.words.includes(i));
+    if (fresh.length) { g.secret = pick(fresh); g.words.push(g.secret); this.s.recent = [...this.s.recent.slice(-20), g.topic + g.secret]; }
     this.startClues(now);
   }
 
@@ -349,7 +354,8 @@ export class Room {
     const g = this.s.game;
     return {
       me: id, topic: TOPICS[g.topic], isBluffr: id === g.bluffr, secret: id === g.bluffr ? null : g.secret,
-      clues: g.clues.map((c) => ({ ...c })), alive: [...g.alive], cycle: g.cycle, lastCycle: g.cycle >= MAX_CYCLES,
+      // the crew knows which word each earlier round was about; the Bluffr does not
+      clues: g.clues.map((c) => ({ ...c, w: id === g.bluffr ? null : (g.words?.[c.cycle - 1] ?? g.secret) })), alive: [...g.alive], cycle: g.cycle, lastCycle: g.cycle >= MAX_CYCLES,
     };
   }
 
@@ -394,6 +400,8 @@ export class Room {
       playing, isBluffr: bluffr,
       secret: open || (playing && !bluffr) ? g.secret : null,
       bluffr: open || caught ? g.bluffr : null,
+      // the words of rounds that are over are no secret any more
+      oldWords: (g.words || []).slice(0, open ? (g.words || []).length - 1 : g.cycle - 1),
       order: g.order, alive: g.alive, turn: g.turn, cycle: g.cycle, maxCycles: MAX_CYCLES, clues: g.clues,
       voted: Object.keys(g.votes), myVote: g.votes[id] ?? null,
       lastVote: ["result", "guess", "reveal"].includes(s.phase) ? g.lastVote : null,
