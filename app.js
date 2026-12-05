@@ -2,6 +2,7 @@ import { Room, freshState, MIN_PLAYERS, MAX_PLAYERS, COLORS, HATS } from "./shar
 import { makeBrain } from "./shared/brain.js";
 import { TOPICS } from "./shared/words.js";
 import { avatar, MASK, HAT_NAMES } from "./avatar.js";
+import { music } from "./music.js";
 const API = "https://api.bluffr.party";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -50,6 +51,15 @@ function setMute(m) {
 }
 $("sound").onclick = $("soundHome").onclick = () => { setMute(!muted); SFX.pop(); };
 setMute(muted);
+
+// background music: its own switch, remembered; it can only start after the first click or tap
+function setMusic(m) {
+  music.set(m); store(localStorage, "bluffr.music", m ? "1" : "0");
+  for (const b of [$("music"), $("musicHome")]) b.textContent = m ? "Music on" : "Music off";
+}
+$("music").onclick = $("musicHome").onclick = () => setMusic(!music.on);
+setMusic(store(localStorage, "bluffr.music") !== "0");
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => music.unlock(), { once: true, capture: true });
 
 function confetti(n = 110) {
   const fx = $("fx");
@@ -183,6 +193,7 @@ function enter(code, create) {
 
 function goHome() {
   link?.close(); link = null; view = null; endsAt = 0;
+  music.play("menu");
   history.replaceState(null, "", offline ? "?local" : location.pathname);
   $("home").hidden = false; $("room").hidden = true; $("moment").hidden = true;
   $("chatBox").classList.remove("open");
@@ -304,6 +315,7 @@ function render(v) {
   if (newGame !== gameKey) { gameKey = newGame; seenClues = -1; }
 
   sounds(prev, v);
+  music.play(["lobby", "reveal"].includes(v.phase) ? "menu" : "game");
 
   /* bar */
   paint("pips", g ? Array.from({ length: g.maxCycles }, (_, i) => `<i class="${i + 1 < g.cycle ? "done" : i + 1 === g.cycle ? "now" : ""}"></i>`).join("") : "");

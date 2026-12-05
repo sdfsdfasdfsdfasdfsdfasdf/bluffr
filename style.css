@@ -320,7 +320,7 @@ aside { position: sticky; top: 12px; display: flex; flex-direction: column; gap:
   .bar { gap: 8px; }
   .logo.small .ink { font-size: 28px; }
   #bannerText { font-size: 17px; }
-  #sound { display: none; }
+  #sound, #music { display: none; }
   .clock { width: 42px; height: 42px; }
   .stage { gap: 46px 2px; padding: 50px 0 10px; }
   .seat { width: 84px; }

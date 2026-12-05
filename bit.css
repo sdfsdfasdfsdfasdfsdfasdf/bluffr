@@ -211,7 +211,8 @@
 @media (max-width: 560px) {
   [data-theme="bit"] #home { padding-top: 14px; }
   [data-theme="bit"] .issue { display: none; }
-  [data-theme="bit"] .topnav { justify-content: flex-end; gap: 6px; }
+  [data-theme="bit"] .topnav { justify-content: center; flex-wrap: wrap; gap: 6px; }
+  [data-theme="bit"] .topnav .spacer { display: none; }
   [data-theme="bit"] .topnav .link { font-size: 10px; padding: 5px 6px; white-space: nowrap; }
   [data-theme="bit"] .logo.small .ink { font-size: 20px; }
   [data-theme="bit"] #bannerText { font-size: 14px; }
