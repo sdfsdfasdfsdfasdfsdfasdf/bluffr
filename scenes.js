@@ -359,17 +359,25 @@ const DRAW = {
       d.x.globalCompositeOperation = "source-over";
       for (const [x, , w2] of d.windows) for (let y = fy; y < H; y++) { const t = (y - fy) / (H - fy); r(x - 2 + t * 10, y, w2 + 4 + t * 12, 1, "#a8b4ff", 0.05 * (1 - t)); }
       r(0, fy, W, 1, "#4a3870");
-      d.couples = Array.from({ length: W >= 200 ? 4 : 2 }, (_, i) => ({ y: fy + 12 + (i % 2) * Math.round((H - fy) * 0.45), p: R() * 9, s: 0.6 + R() * 0.5, mask: ["#ffd23f", "#ff4fa3", "#ffd23f", "#2ec4b6"][i % 4],
-        gown: [["#8a2f63", "#5e1e44"], ["#1f6a66", "#154a48"], ["#5a3a9a", "#3e2870"], ["#8a6a22", "#5e4816"]][i % 4] }));
+      // every couple dances in a spot of its own, out by the walls where the menus don't cover them,
+      // and sways only within it, so two couples never walk through each other
+      const spots = W >= 200 ? [0.08, 0.24, 0.76, 0.92] : [0.14, 0.86];
+      const sc = W >= 150 ? 2 : 1, room = Math.min(...spots.slice(1).map((s, i) => (s - spots[i]) * W).filter((g) => g > 0));
+      d.coupleScale = sc;
+      d.couples = spots.map((at, i) => ({
+        x: Math.round(at * W), y: fy + 12 + (i === 1 || i === 2 ? Math.round((H - fy) * 0.4) : 0),
+        swing: Math.max(0, Math.min(10, (room - 14 * sc) / 2 - 2)), p: R() * 9, s: 0.7 + R() * 0.5,
+        mask: ["#ffd23f", "#ff4fa3", "#ffd23f", "#2ec4b6"][i % 4],
+        gown: [["#8a2f63", "#5e1e44"], ["#1f6a66", "#154a48"], ["#5a3a9a", "#3e2870"], ["#8a6a22", "#5e4816"]][i % 4],
+      })).sort((a, b) => a.y - b.y);
       d.glitter = Array.from({ length: 36 }, () => ({ x: R() * W, y: R(), s: 0.00003 + R() * 0.00004, p: R() * 6, c: ["#ffd23f", "#ff4fa3", "#f3ecff"][Math.floor(R() * 3)] }));
     },
     paint(d, now) {
       const { W, H, r } = d;
       // couples waltzing back and forth
       for (const c of d.couples) {
-        const t = now / 1000, s = (c.y - d.fy) / (H - d.fy) * 0.8 + 1;
-        const x = W / 2 + Math.sin(t * 0.25 * c.s + c.p) * W * 0.38, bob = Math.round(Math.abs(Math.sin(t * 2.4 + c.p)));
-        const sc = (W >= 150 ? 2 : 1) + (s > 1.2 ? 1 : 0);
+        const t = now / 1000, sc = d.coupleScale;
+        const x = Math.round(c.x + Math.sin(t * 0.8 * c.s + c.p) * c.swing), bob = Math.round(Math.abs(Math.sin(t * 2.4 + c.p)));
         const top = c.y - bob - COUPLE.length * sc;
         d.disc(x, c.y, 5 * sc, "#0b0714", 0.25);
         d.art(COUPLE, x - 7 * sc, top, { H: "#0e0a1a", S: "#1f1a3c", K: "#a87e72", M: c.mask, h: "#2a1622", G: c.gown[0], g: c.gown[1] }, sc);
