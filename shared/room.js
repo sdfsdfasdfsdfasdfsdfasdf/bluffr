@@ -9,7 +9,7 @@ export const MAX_CYCLES = 3;
 const QUICK_SIZE = 5;
 const BOT_NAMES = ["Milo", "Juniper", "Pip", "Nova", "Biscuit", "Remy", "Sunny", "Ziggy", "Clover", "Otto", "Mango", "Wren"];
 export const COLORS = ["#ff48b0", "#ffe14d", "#5ec8e5", "#00a95c", "#ff6c2f", "#9d7ad2", "#ff665e", "#82d8d5"];
-export const HATS = 10;
+export const HATS = 16;
 const T = { role: 6000, vote: 45000, result: 5500, guess: 25000, quickStart: 15000, quickAgain: 18000, lobbyGrace: 20000, empty: 90000, awayTurn: 4000 };
 const BAD = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|retard\w*|rape\w*|whore\w*|slut\w*|dick|cock|pussy)\b/gi;
 

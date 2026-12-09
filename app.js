@@ -346,6 +346,24 @@ function moodOf(v, p) {
   return "happy";
 }
 
+// body language and tells (avatar.js): arms only come out when something is happening
+const waveUntil = new Map();
+function bodyOf(v, p) {
+  const g = v.game;
+  if (!waveUntil.has(p.id)) waveUntil.set(p.id, Date.now() + 3500);
+  if (v.phase === "lobby") return Date.now() < waveUntil.get(p.id) ? { pose: "wave" } : {};
+  if (!g || !g.order.includes(p.id)) return {};
+  const isBluffr = g.bluffr === p.id;
+  if (v.phase === "reveal") {
+    const won = (g.winner === "crew") !== isBluffr;
+    return won ? { pose: "cheer", tell: ["sparkle"] } : isBluffr ? { tell: ["nose"] } : {};
+  }
+  if (["result", "guess"].includes(v.phase) && g.accused === p.id) return g.accused === g.bluffr ? { pose: "up", tell: ["nose", "sweat"] } : { tell: ["sweat"] };
+  if (v.phase === "vote" && g.voted.includes(p.id)) return p.id === v.you && g.myVote === "skip" ? { pose: "shrug" } : { pose: "point" };
+  if (v.phase === "clue" && g.turn === p.id) return { pose: "chin" };
+  return {};
+}
+
 function render(v) {
   prev = view; view = v;
   const g = v.game, pg = prev?.game;
@@ -438,7 +456,7 @@ function render(v) {
     const sub = g ? `<span class="pts">${p.score} pts</span>${tags ? `<span>${tags}</span>` : ""}` : tags;
     const tag = votable ? "button" : "div";
     return `<${tag} class="${cls}" style="--c:${p.color};--blink:${(idx * 0.7) % 4}s" ${votable ? `data-act="vote" data-id="${p.id}" aria-label="Vote out ${esc(p.name)}"` : ""}>
-      ${crown}${bubble}${chatty}<div class="av">${avatar(p.color, p.hat, moodOf(v, p))}</div>${extra}
+      ${crown}${bubble}${chatty}<div class="av">${avatar(p.color, p.hat, moodOf(v, p), 0, bodyOf(v, p))}</div>${extra}
       <div class="plate">${esc(p.name)}</div><div class="sub">${sub}</div>${past ? `<div class="past">${past}</div>` : ""}</${tag}>`;
   }).join("");
   if (v.phase === "lobby" && v.kind === "party" && v.players.length < MAX_PLAYERS) seats += `<button class="seat empty" data-act="copy" aria-label="Invite a friend"><div class="av">＋</div><div class="sub">invite</div></button>`;
@@ -524,7 +542,7 @@ function moment(v, nameOf) {
     }
     const p = P(g.accused);
     const caught = g.accused === g.bluffr;
-    return `<div class="verdict"><div class="who">${avatar(p?.color ?? "#888", p?.hat ?? 0, caught ? "shock" : "sad")}<div class="stamp ${caught ? "yes" : "no"}">${caught ? "BLUFFR!" : "INNOCENT"}</div></div>
+    return `<div class="verdict"><div class="who">${avatar(p?.color ?? "#888", p?.hat ?? 0, caught ? "shock" : "sad", 0, caught ? { pose: "up", tell: ["nose", "sweat"] } : { tell: ["sweat"] })}<div class="stamp ${caught ? "yes" : "no"}">${caught ? "BLUFFR!" : "INNOCENT"}</div></div>
       <h2>${esc(nameOf(g.accused))} ${g.accused === v.you ? "were" : "was"} ${caught ? "the Bluffr!" : "innocent"}</h2>
       <p>${caught ? "But the Bluffr gets one guess at the word…" : "The Bluffr is still at the table…"}</p><p>${line}</p></div>`;
   }
@@ -541,7 +559,7 @@ function moment(v, nameOf) {
     return `<div class="final sheet"><button class="link close" data-act="peek" aria-label="See the table">close</button>
       <div class="head"><span class="ink" data-text="${esc(head)}">${esc(head)}</span></div>
       ${g.playing ? `<div class="you ${iWon ? "" : "lose"}"><span>${iWon ? "You won" : "You lost"}</span></div>` : ""}
-      <div class="reveal"><div class="who">${avatar(b?.color ?? "#888", b?.hat ?? 1, g.winner === "crew" ? "sad" : "grin")}<div>${esc(nameOf(g.bluffr))} ${g.bluffr === v.you ? "were" : "was"} the Bluffr</div></div>
+      <div class="reveal"><div class="who">${avatar(b?.color ?? "#888", b?.hat ?? 1, g.winner === "crew" ? "sad" : "grin", 0, g.winner === "crew" ? { tell: ["nose"] } : { pose: "cheer", tell: ["sparkle"] })}<div>${esc(nameOf(g.bluffr))} ${g.bluffr === v.you ? "were" : "was"} the Bluffr</div></div>
         <div class="card"><div class="k">The word was</div><div class="w">${esc(g.topic.words[g.secret])}</div></div></div>
       <div class="why">${esc(g.why)}</div>
       <div class="scores">${scores}</div>

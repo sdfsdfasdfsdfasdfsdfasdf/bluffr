@@ -299,3 +299,24 @@
   [data-theme="bit"] .lcIn > span { border-width: 3px; }
   [data-theme="bit"] .tag { font-size: 14px; padding: 5px 8px; }
 }
+
+/* the new limbs and tells get the same light outline as the head, so they show on the dark wall */
+[data-theme="bit"] .blob .lo { stroke: #b9a6e8; }
+
+/* pixel-sprite characters (pixel.js) */
+[data-theme="bit"] .blob.pix { overflow: visible; image-rendering: pixelated; }
+[data-theme="bit"] .seat.turn .av .blob.pix { animation: none; }
+.blob.pix .pf2 { opacity: 0; }
+.blob.pix .pf1 { animation: pxA .5s step-end infinite; }
+.blob.pix .pf2 { animation: pxB .5s step-end infinite; }
+.blob.pix.px-cheer .body { animation: pxHop .5s step-end infinite; }
+.blob.pix.px-up .body { animation: pxShake .24s step-end infinite; }
+.blob.pix .psweat { animation: pxDrip 1.2s step-end infinite; }
+.blob.pix .pspark { animation: pxA .8s step-end infinite; }
+.blob.pix .pspark.late { animation-name: pxB; }
+.seat.turn .av .blob.pix .body { animation: pxHop .6s step-end infinite; }
+@keyframes pxA { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes pxB { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes pxHop { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+@keyframes pxShake { 0% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+@keyframes pxDrip { 0% { transform: translateY(0); opacity: 1; } 33% { transform: translateY(1px); } 66% { transform: translateY(2px); } 90% { opacity: 0; } }
