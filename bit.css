@@ -320,3 +320,46 @@
 @keyframes pxHop { 0% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
 @keyframes pxShake { 0% { transform: translateX(0); } 50% { transform: translateX(1px); } }
 @keyframes pxDrip { 0% { transform: translateY(0); opacity: 1; } 33% { transform: translateY(1px); } 66% { transform: translateY(2px); } 90% { opacity: 0; } }
+
+/* ---------- the party screen: players on a lit stage, the host's board below ---------- */
+[data-theme="bit"] .stage.onStage { position: relative; border-bottom: 0; padding-bottom: 34px; gap: 40px 6px; }
+/* the stage boards, with a lip at the front and footlights */
+[data-theme="bit"] .stage.onStage::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: 150px; z-index: -1;
+  background:
+    linear-gradient(#ffe14d, #ffe14d) 0 0 / 100% 0 no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 63px, rgba(0, 0, 0, .35) 63px 66px),
+    repeating-linear-gradient(180deg, #5a3a26 0 14px, #4d3020 14px 16px);
+  border-top: 4px solid #8a5a3a; box-shadow: 0 -2px 0 #2a1a10, 0 10px 0 #2a1a10; }
+[data-theme="bit"] .stage.onStage::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px; z-index: -1;
+  background: radial-gradient(circle at 50% 30%, #ffe14d 0 3px, transparent 4px) 0 0 / 48px 10px repeat-x, #2a1a10; }
+/* a soft spotlight on each player */
+[data-theme="bit"] .stage.onStage .seat:not(.empty)::before { content: ""; position: absolute; inset: -40px -6px 20px; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(255, 225, 77, 0), rgba(255, 225, 77, .14)); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+[data-theme="bit"] .stage.onStage .seat:not(.empty)::after { content: ""; position: absolute; top: 88px; left: 14px; right: 14px; height: 10px; z-index: -1;
+  background: rgba(255, 225, 77, .18); clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%); }
+[data-theme="bit"] .seat.empty.spot .av { border-style: dotted; border-color: rgba(185, 166, 232, .35); background: rgba(0, 0, 0, .18); }
+[data-theme="bit"] .seat.empty.spot .sub { color: rgba(185, 166, 232, .5); }
+[data-theme="bit"] button.seat.empty.spot .av { border-color: var(--edge); color: var(--ink); }
+[data-theme="bit"] button.seat.empty.spot:hover .av { background: var(--blue, #3b82f6); }
+
+[data-theme="bit"] #lobby { background: none; padding: 0; clip-path: none; }
+[data-theme="bit"] #lobby .opts { max-width: 760px; background: rgba(22, 13, 34, .92); border: 3px solid var(--edge); clip-path: var(--notch); padding: 14px 16px 18px; gap: 10px; }
+[data-theme="bit"] .partyHead { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding-bottom: 8px; border-bottom: 3px dashed var(--edge); }
+[data-theme="bit"] .partyHead b { font: 700 34px/1 var(--display); color: var(--yellow); }
+[data-theme="bit"] .partyHead b i { font-style: normal; color: var(--dim); font-size: 20px; }
+[data-theme="bit"] .partyHead .k { color: var(--dim); font-size: 11px; }
+[data-theme="bit"] .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 6px; }
+[data-theme="bit"] .topicTile { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--panel); border: 3px solid var(--edge); color: var(--ink);
+  font: 600 14px var(--display); text-align: left; clip-path: var(--notch); cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35); }
+[data-theme="bit"] .topicTile img, [data-theme="bit"] .topicNow img { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+[data-theme="bit"] .topicTile span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-theme="bit"] .topicTile:hover { background: var(--edge); transform: translateY(-2px); }
+[data-theme="bit"] .topicTile.on { background: var(--purple); border-color: #fff; color: #fff; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .3), inset 0 0 0 2px var(--purple); }
+[data-theme="bit"] .topicNow { display: flex; align-items: center; justify-content: center; gap: 10px; font: 700 22px var(--display); }
+[data-theme="bit"] .topicNow img { width: 40px; height: 40px; }
+[data-theme="bit"] .topicNow em { font: 500 12px var(--label); font-style: normal; color: var(--dim); }
+@media (max-width: 560px) {
+  [data-theme="bit"] .topics { grid-template-columns: repeat(2, 1fr); }
+  [data-theme="bit"] .stage.onStage .seat:not(.empty)::after { top: 56px; }
+  [data-theme="bit"] .stage.onStage::before { top: 112px; }
+}

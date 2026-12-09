@@ -14,10 +14,17 @@ export function tooClose(clue, secret) {
   if (same(clue, secret)) return true;
   if (c.length >= 4 && s.includes(c)) return true;
   if (s.length >= 3 && c.includes(s)) return true;
-  return secret.split("-").some((part) => part.length >= 4 && same(clue, part));
+  return secret.split(/[\s-]+/).some((part) => part.length >= 4 && same(clue, part));
 }
 
-const fits = (clue, w) => w.clues.some((k) => same(k, clue)) || tooClose(clue, w.word);
+// close enough to count as the same clue: "swimming" for "swim", "spotty" for "spots", "fire truck" for "truck"
+const near = (a, b) => {
+  if (same(a, b)) return true;
+  const x = norm(a), y = norm(b);
+  return Math.min(x.length, y.length) >= 4 && Math.abs(x.length - y.length) <= 3 && (x.startsWith(y) || y.startsWith(x));
+};
+const parts = (clue) => { const t = String(clue).split(/[\s-]+/).filter((p) => norm(p).length >= 3); return t.length > 1 ? [clue, ...t] : [clue]; };
+const fits = (clue, w) => tooClose(clue, w.word) || parts(clue).some((p) => w.clues.some((k) => near(k, p)));
 
 export function makeBrain(ai = null) {
   // asks the model, but a slow or broken answer never holds up the game
@@ -30,10 +37,12 @@ export function makeBrain(ai = null) {
     }
   }
 
-  // which words in the grid best explain these clues
+  // which words in the grid best explain these clues. Only the Bluffr uses this, and like a person
+  // it only knows each word's obvious links (the first few on its list), so subtle clues can lose it
+  const KNOWS = 8;
   function rank(topic, clues) {
     return topic.words
-      .map((w, i) => ({ i, n: clues.filter((c) => fits(c.text, w)).length + Math.random() * 0.5 }))
+      .map((w, i) => ({ i, n: clues.filter((c) => fits(c.text, { word: w.word, clues: w.clues.slice(0, KNOWS) })).length + Math.random() * 0.5 }))
       .sort((a, b) => b.n - a.n);
   }
 
@@ -49,7 +58,7 @@ export function makeBrain(ai = null) {
   // how well each clue fits the secret, 0 to 10, only for clues the lists don't settle
   async function aiRate(word, clues) {
     if (!clues.length) return {};
-    const out = await ask(`Secret word: ${word}.\nRate how related each clue is to the secret word, from 0 (unrelated) to 10 (clearly related).\nClues: ${clues.join(", ")}\nReply with only lines like clue=number.`);
+    const out = await ask(`Secret word: ${word}.\nIn a party game, players give one-word clues about the secret word. Clues are meant to be vague, so be generous: anything people link with it (what it looks like, where it is, what it does, how it feels, famous examples, related things) is related.\nRate each clue from 0 (no link at all) to 10 (clearly linked).\nClues: ${clues.join(", ")}\nReply with only lines like clue=number.`);
     const res = {};
     for (const m of String(out || "").matchAll(/([\p{L}\p{N}'’-]+)\s*[=:]\s*(\d+)/gu)) res[norm(m[1])] = Math.min(10, +m[2]);
     return res;
@@ -76,7 +85,8 @@ export function makeBrain(ai = null) {
       }
       // only this round's clues are about the word in play
       const said = clues.filter((c) => c.text !== "…" && c.cycle === ctx.cycle);
-      const guessed = await aiRank(topic, said);
+      // the model knows every link, so it only helps the Bluffr some of the time, or it would never slip
+      const guessed = Math.random() < 0.45 ? await aiRank(topic, said) : null;
       const best = rank(topic, said)[0];
       const target = guessed ?? (best.n >= 1 ? best.i : null);
       if (target !== null && (guessed !== null || best.n >= 2 || Math.random() < 0.5)) {
@@ -113,17 +123,18 @@ export function makeBrain(ai = null) {
           const w = c.w != null ? topic.words[c.w] : judge;
           if (c.text === "…") s = 1.8;
           else if (fits(c.text, w)) s = -1;
-          else if (c.cycle === ctx.cycle && norm(c.text) in ratings) s = (5 - ratings[norm(c.text)]) / 3;
-          // a word that clearly belongs to something else is more suspicious than a free-form one
-          else if (topic.vague.some((k) => same(k, c.text))) s = 0.3;
-          else s = topic.words.some((w) => fits(c.text, w)) ? 1.5 : 0.8;
+          else if (c.cycle === ctx.cycle && norm(c.text) in ratings) { const r = ratings[norm(c.text)]; s = r >= 5 ? -0.8 : r >= 2 ? 0.3 : 1.4; }
+          // a word that clearly belongs to another word on the board is suspicious;
+          // a word the bots just don't know gets the benefit of the doubt, as a person would give it
+          else if (topic.vague.some((k) => same(k, c.text))) s = 0.7;
+          else s = topic.words.some((w2) => w2 !== w && fits(c.text, w2)) ? 1.5 : 0.1;
           total += s;
           if (s > worstScore) { worstScore = s; worst = c.text; }
         }
-        return { id, worst, sus: total / Math.max(1, mine.length) + Math.random() * 1.5 };
+        return { id, worst, sus: total / Math.max(1, mine.length) + Math.random() * 0.9 };
       }).sort((a, b) => b.sus - a.sus);
       const [top, next] = scored;
-      const unsure = !top || top.sus < 1.1 || (next && top.sus - next.sus < 0.2);
+      const unsure = !top || top.sus < 0.95 || (next && top.sus - next.sus < 0.2);
       if (unsure && !ctx.lastCycle) {
         return { target: "skip", line: pick(["not sure yet…", "let's hear one more round", "no clear suspect for me", "hmm, keep going"]) };
       }

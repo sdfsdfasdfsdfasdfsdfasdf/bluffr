@@ -364,6 +364,22 @@ function bodyOf(v, p) {
   return {};
 }
 
+// a topic's emoji, drawn small and blown up so it turns into chunky pixels like the rest of the 8-bit look
+const iconCache = new Map();
+function pixIcon(emoji) {
+  if (!iconCache.has(emoji)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    const x = c.getContext("2d");
+    x.font = "13px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText(emoji, 8, 9);
+    iconCache.set(emoji, c.toDataURL());
+  }
+  return iconCache.get(emoji);
+}
+
 function render(v) {
   prev = view; view = v;
   const g = v.game, pg = prev?.game;
@@ -391,16 +407,22 @@ function render(v) {
     let html = "";
     if (v.kind === "party") html += `<div class="ticket"><div><div class="k">Party code</div><div class="code">${esc(v.code)}</div></div><button class="btn yellow" data-act="copy">Invite</button></div>`;
     if (v.kind === "quick") html += `<div class="waiting">${v.startsIn ? `Starting in <b data-count></b>s.` : `Finding players<span class="dots"><b>.</b><b>.</b><b>.</b></span>`} Bots fill any empty seats.</div>`;
+    const count = `<div class="partyHead"><span class="k">The party</span><b>${v.players.length}<i>/${MAX_PLAYERS}</i></b><span class="k">players</span></div>`;
     if (host) {
-      const topics = [["random", "Random"], ...Object.entries(TOPICS).map(([k, t]) => [k, esc(t.name)])];
-      html += `<div class="opts">
-        <div class="optLab">Topic</div><div class="chips">${topics.map(([k, n]) => `<button data-act="topic" data-id="${k}" class="${s.topic === k ? "on" : ""}">${n}</button>`).join("")}</div>
-        <div class="optLab">Time per clue</div><div class="chips">${[15, 30, 60].map((n) => `<button data-act="time" data-id="${n}" class="${s.clueTime === n ? "on" : ""}">${n}s</button>`).join("")}</div></div>
+      const topics = [["random", { name: "Random", icon: "🎲" }], ...Object.entries(TOPICS)];
+      html += `<div class="opts">${count}
+        <div class="optLab">Pick a topic</div>
+        <div class="topics">${topics.map(([k, t]) => `<button data-act="topic" data-id="${k}" class="topicTile ${s.topic === k ? "on" : ""}"><img src="${pixIcon(t.icon)}" alt=""><span>${esc(t.name)}</span></button>`).join("")}</div>
+        <div class="optLab">Time per clue</div><div class="chips">${[15, 30, 60].map((n) => `<button data-act="time" data-id="${n}" class="${s.clueTime === n ? "on" : ""}">${n}s</button>`).join("")}</div>
         <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
         <button class="btn" data-act="addbot" ${v.players.length >= MAX_PLAYERS ? "disabled" : ""}>Add bot</button>
         <button class="btn pink big" data-act="start" ${v.kind === "party" && v.players.length < MIN_PLAYERS ? "disabled" : ""}>Start game →</button></div>
-        ${v.kind === "party" && v.players.length < MIN_PLAYERS ? `<div class="waiting">You need at least ${MIN_PLAYERS} players: invite friends or add bots.</div>` : ""}`;
-    } else if (v.kind !== "quick") html += `<div class="waiting">Waiting for ${esc(nameOf(v.hostId))} to start<span class="dots"><b>.</b><b>.</b><b>.</b></span></div>`;
+        ${v.kind === "party" && v.players.length < MIN_PLAYERS ? `<div class="waiting">You need at least ${MIN_PLAYERS} players: invite friends or add bots.</div>` : ""}</div>`;
+    } else if (v.kind !== "quick") {
+      const t = TOPICS[s.topic] || { name: "Random", icon: "🎲" };
+      html += `<div class="opts">${count}<div class="topicNow"><img src="${pixIcon(t.icon)}" alt=""><span>${esc(t.name)}</span><em>${s.clueTime}s per clue</em></div>
+        <div class="waiting">Waiting for ${esc(nameOf(v.hostId))} to start<span class="dots"><b>.</b><b>.</b><b>.</b></span></div></div>`;
+    }
     paint("lobby", html);
   }
 
@@ -460,6 +482,14 @@ function render(v) {
       <div class="plate">${esc(p.name)}</div><div class="sub">${sub}</div>${past ? `<div class="past">${past}</div>` : ""}</${tag}>`;
   }).join("");
   if (v.phase === "lobby" && v.kind === "party" && v.players.length < MAX_PLAYERS) seats += `<button class="seat empty" data-act="copy" aria-label="Invite a friend"><div class="av">＋</div><div class="sub">invite</div></button>`;
+  // the rest of the open spots on stage, so you can see how many more can join
+  if (v.phase === "lobby") {
+    const open = MAX_PLAYERS - v.players.length - (v.kind === "party" ? 1 : 0);
+    for (let i = 0; i < open; i++) seats += host && v.kind !== "quick" && i === 0
+      ? `<button class="seat empty spot" data-act="addbot" aria-label="Add a bot"><div class="av">＋</div><div class="sub">add bot</div></button>`
+      : `<div class="seat empty spot" aria-hidden="true"><div class="av"></div><div class="sub">open</div></div>`;
+  }
+  $("stage").classList.toggle("onStage", v.phase === "lobby");
   paint("stage", seats);
   for (const p of v.players) seenPlayers.add(p.id);
   seenClues = clueCount;
