@@ -3,6 +3,7 @@ import { makeBrain } from "./shared/brain.js";
 import { TOPICS } from "./shared/words.js";
 import { avatar, MASK, HAT_NAMES } from "./avatar.js";
 import { music } from "./music.js";
+import { startScene, SCENES } from "./scenes.js";
 const API = "https://api.bluffr.party";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -152,6 +153,43 @@ $("styleBtn").onclick = () => {
 $("howBtn").onclick =() => $("how").scrollIntoView({ behavior: "smooth" });
 drawMe();
 
+// the backdrop: a pixel-art scene behind everything, picked in the footer and remembered
+let sceneId = store(localStorage, "bluffr.scene");
+if (!SCENES.some((s) => s.id === sceneId)) sceneId = SCENES[0].id;
+function drawScenePick() {
+  $("scenePick").innerHTML = `<span>Scene</span>` + SCENES.map((s) => `<button class="link ${s.id === sceneId ? "on" : ""}" role="radio" aria-checked="${s.id === sceneId}" data-scene="${s.id}">${esc(s.name)}</button>`).join("");
+}
+if (bit) {
+  startScene($("scene"), sceneId);
+  drawScenePick();
+  $("scenePick").onclick = (e) => {
+    const id = e.target.closest("[data-scene]")?.dataset.scene;
+    if (!id || id === sceneId) return;
+    sceneId = id; store(localStorage, "bluffr.scene", id);
+    startScene($("scene"), id); drawScenePick(); SFX.pop();
+  };
+} else $("scenePick").hidden = true;
+
+// the logo: one playing card per letter. Now and then one turns over and shows a mask
+const pix = (rows, col) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges">${rows.flatMap((row, y) => [...row].map((c, x) => (c === "X" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ""))).join("")}</svg>`.replace("<svg", `<svg fill="${col}"`);
+const SUIT = {
+  h: [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."],
+  s: ["...X...", "..XXX..", ".XXXXX.", "XXXXXXX", "XX.X.XX", "..XXX.."],
+  d: ["...X...", "..XXX..", ".XXXXX.", "..XXX..", "...X..."],
+  c: ["..XXX..", "..XXX..", "XX.X.XX", "XXXXXXX", "XX.X.XX", "..XXX.."],
+};
+$("deck").innerHTML = [..."BLUFFR"].map((ch, i) => {
+  const suit = "hsdchs"[i], col = "hd".includes(suit) ? "#e5306f" : "#2a1a40";
+  return `<span class="lcard" style="--i:${i};--c:${col}"><span class="lcIn"><span class="face"><i class="s1">${pix(SUIT[suit], col)}</i><b>${ch}</b><i class="s2">${pix(SUIT[suit], col)}</i></span><span class="backside">${MASK}</span></span></span>`;
+}).join("");
+const cards = [...$("deck").children];
+for (const c of cards) c.onclick = () => { c.classList.add("peek"); SFX.whoosh(); setTimeout(() => c.classList.remove("peek"), 1400); };
+setInterval(() => {
+  if (document.hidden || !$("room").hidden) return;
+  const c = cards[Math.floor(Math.random() * cards.length)];
+  c.classList.add("peek"); setTimeout(() => c.classList.remove("peek"), 1300);
+}, 4200);
+
 const say = (t) => `<div class="say">${t}</div>`;
 $("art1").innerHTML = `<div class="mini">${avatar(COLORS[1], 4)}</div><div class="mini">${avatar(COLORS[0], 1, "sly")}</div><div class="mini">${avatar(COLORS[3], 6)}</div>`;
 $("art2").innerHTML = `<div class="mini">${say("trunk")}${avatar(COLORS[2], 2, "grin")}</div><div class="mini">${say("grey")}${avatar(COLORS[4], 9)}</div>`;
@@ -181,6 +219,7 @@ function enter(code, create) {
   view = prev = null; seenPlayers = new Set(); seenClues = -1; gameKey = ""; talk.clear(); chatSeen = -1; closedFor = "";
   painted.clear();
   $("home").hidden = true; $("room").hidden = false;
+  document.body.classList.add("inRoom");
   $("bannerText").textContent = "Connecting…";
   for (const id of ["stage", "desk", "board", "chat", "lobby", "pips"]) $(id).innerHTML = "";
   $("moment").hidden = true; $("lobby").hidden = true;
@@ -196,6 +235,7 @@ function goHome() {
   music.play("menu");
   history.replaceState(null, "", offline ? "?local" : location.pathname);
   $("home").hidden = false; $("room").hidden = true; $("moment").hidden = true;
+  document.body.classList.remove("inRoom");
   $("chatBox").classList.remove("open");
 }
 

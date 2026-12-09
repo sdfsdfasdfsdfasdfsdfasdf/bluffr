@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <!-- Every file is loaded as name?v=N. Bump N on each release so a browser never mixes old and new files. -->
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script type="importmap">
 { "imports": {
-  "./app.js": "./app.js?v=10", "./avatar.js": "./avatar.js?v=10", "./music.js": "./music.js?v=10",
-  "./shared/room.js": "./shared/room.js?v=10", "./shared/brain.js": "./shared/brain.js?v=10", "./shared/words.js": "./shared/words.js?v=10"
+  "./app.js": "./app.js?v=11", "./avatar.js": "./avatar.js?v=11", "./music.js": "./music.js?v=11", "./scenes.js": "./scenes.js?v=11",
+  "./shared/room.js": "./shared/room.js?v=11", "./shared/brain.js": "./shared/brain.js?v=11", "./shared/words.js": "./shared/words.js?v=11"
 } }
 </script>
 <script>
@@ -25,7 +25,7 @@
   try {
     const s = new URLSearchParams(location.search).get("style");
     if (s) localStorage.setItem("bluffr.style", s);
-    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=10">'); }
+    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=11">'); }
   } catch {}
 </script>
 </head>
@@ -36,7 +36,7 @@
   <filter id="roughStamp"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="8" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter>
 </svg>
 
-<!-- backstage scene, only drawn in the 8-bit look -->
+<!-- the pixel-art backdrop (scenes.js), only drawn in the 8-bit look -->
 <div class="scene" id="scene" aria-hidden="true"></div>
 
 <!-- ============ HOME ============ -->
@@ -51,7 +51,7 @@
   </nav>
 
   <header class="hero">
-    <h1 class="logo"><span class="ink" data-text="BLUFFR">BLUFFR</span></h1>
+    <h1 class="logo" aria-label="Bluffr"><span class="ink" data-text="BLUFFR">BLUFFR</span><span class="deck" id="deck" aria-hidden="true"></span></h1>
     <div class="mask" id="logoMask"></div>
     <p class="tag"><span>one of you</span> <span>doesn't know</span> <span>the word.</span></p>
   </header>
@@ -86,7 +86,10 @@
     <div class="step"><div class="num">3</div><div class="art" id="art3"></div><h3>Vote, or not</h3><p>Vote out the faker, or skip to a new round with a new word. Three rounds max.</p></div>
     <div class="step"><div class="num">4</div><div class="art" id="art4"></div><h3>Last laugh</h3><p>A caught Bluffr still wins if they can name the secret word.</p></div>
   </section>
-  <footer>3–8 players · free · no sign-up · printed in pink &amp; blue</footer>
+  <footer>
+    <div class="scenePick" id="scenePick" role="radiogroup" aria-label="Background"></div>
+    <div>3–8 players · free · no sign-up</div>
+  </footer>
 </main>
 
 <!-- ============ ROOM ============ -->
@@ -126,6 +129,6 @@
 
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

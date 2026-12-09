@@ -21,11 +21,12 @@
 [data-theme="bit"] #home, [data-theme="bit"] #room { position: relative; z-index: 1; }
 
 
-/* ---------- the wall behind everything: dark wooden panels with a soft light in the middle ---------- */
-[data-theme="bit"] .scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 42%, rgba(255, 214, 140, .10), transparent 70%),
-    repeating-linear-gradient(90deg, #2a1b3d 0 46px, #22152f 46px 49px, #2e1f43 49px 95px, #1d1229 95px 98px); }
+/* ---------- the pixel-art scene behind everything (scenes.js), darker during a game so the table reads ---------- */
+[data-theme="bit"] .scene { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #1a1027; }
+[data-theme="bit"] .scene canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+[data-theme="bit"] .scene::after { content: ""; position: absolute; inset: 0; transition: background .5s;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(10, 5, 18, .55)); }
+[data-theme="bit"] body.inRoom .scene::after { background: rgba(14, 8, 24, .55); }
 
 /* the paper-doodle characters: lift the head outline so it shows on the dark wall */
 [data-theme="bit"] .blob .ink1 > path:first-child { stroke: #b9a6e8; }
@@ -245,4 +246,56 @@
   [data-theme="bit"] .btn.pick { font-size: 14px; padding: 8px 10px; }
   .btn.pick { font-size: 15px; }
   .bar .link { padding: 5px 6px; font-size: 10px; }
+}
+
+/* ---------- home: a hand of playing cards for a logo ---------- */
+[data-theme="bit"] .hero .logo .ink { display: none; }
+[data-theme="bit"] .deck { display: flex; justify-content: center; gap: clamp(4px, 1.2vw, 12px); padding: 8px 0 4px; perspective: 900px; }
+[data-theme="bit"] .lcard { --w: clamp(46px, 11vw, 104px); width: var(--w); height: calc(var(--w) * 1.36); cursor: pointer;
+  transform: rotate(calc((var(--i) - 2.5) * 4deg)) translateY(calc(var(--i) * (5 - var(--i)) * -2.2px));
+  animation: deal .5s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(var(--i) * 90ms); }
+[data-theme="bit"] .lcIn { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s steps(6); animation: float 3.2s steps(4) infinite; animation-delay: calc(var(--i) * -.5s); }
+[data-theme="bit"] .lcard:hover .lcIn, [data-theme="bit"] .lcard.peek .lcIn { transform: rotateY(180deg); }
+[data-theme="bit"] .lcIn > span { position: absolute; inset: 0; backface-visibility: hidden; clip-path: var(--notch); border: 4px solid #120a1c; }
+[data-theme="bit"] .lcard .face { background: #f6f0ff; box-shadow: inset 0 -6px 0 #cbbde6, inset 0 4px 0 #fff; display: grid; place-items: center; }
+[data-theme="bit"] .lcard .face b { font: 700 calc(var(--w) * .78)/1 var(--display); color: var(--c); margin-top: -4%; }
+[data-theme="bit"] .lcard .face i { position: absolute; width: 22%; }
+[data-theme="bit"] .lcard .face i svg { display: block; width: 100%; }
+[data-theme="bit"] .lcard .s1 { top: 7%; left: 9%; }
+[data-theme="bit"] .lcard .s2 { bottom: 9%; right: 9%; transform: rotate(180deg); }
+[data-theme="bit"] .lcard .backside { transform: rotateY(180deg); display: grid; place-items: center; box-shadow: var(--bevel);
+  background: repeating-linear-gradient(45deg, #8b5cf6 0 6px, #7646e0 6px 12px); }
+[data-theme="bit"] .lcard .backside svg { width: 76%; }
+[data-theme="bit"] .hero { padding-top: 0; }
+[data-theme="bit"] .hero .mask { display: none; }
+[data-theme="bit"] .tag { display: inline-flex; margin: 14px auto 0; padding: 6px 14px; background: rgba(18, 10, 28, .82); border: 3px solid var(--edge); clip-path: var(--notch); }
+[data-theme="bit"] .tag span:nth-child(2) { color: var(--pink); }
+@keyframes deal { from { transform: translateY(-60px) rotate(-30deg); opacity: 0; } }
+@keyframes float { 50% { translate: 0 -5px; } }
+
+/* see-through panels so the scene shows round the edges */
+[data-theme="bit"] .sheet { background: rgba(22, 13, 34, .9); box-shadow: none; }
+[data-theme="bit"] .start { margin-top: 6px; }
+[data-theme="bit"] .btns .wide::before { content: "▶ "; }
+[data-theme="bit"] .steps { background: none; border: 0; clip-path: none; gap: 12px; }
+[data-theme="bit"] .sectionHead { border: 0; text-align: center; text-shadow: 0 3px 0 #120a1c; }
+[data-theme="bit"] .step { background: rgba(22, 13, 34, .88); border: 3px solid var(--edge) !important; clip-path: var(--notch); }
+[data-theme="bit"] .step .num { display: inline-block; background: var(--yellow); color: #2b1d00; padding: 1px 7px; }
+
+/* the footer, with the scene picker */
+[data-theme="bit"] footer { display: grid; justify-items: center; gap: 10px; }
+[data-theme="bit"] footer > div:last-child { background: rgba(18, 10, 28, .7); padding: 4px 10px; }
+.scenePick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.scenePick > span { font-size: 10px; color: var(--dim); margin-right: 2px; }
+[data-theme="bit"] .scenePick .link.on { background: var(--purple); border-color: var(--well); color: #fff; }
+
+/* in a game the panels sit on the dimmed scene */
+[data-theme="bit"] .stage { background: rgba(22, 13, 34, .72); }
+@media (max-width: 760px) {
+  [data-theme="bit"] .step { border-bottom-width: 3px !important; }
+}
+@media (max-width: 560px) {
+  [data-theme="bit"] .deck { gap: 3px; }
+  [data-theme="bit"] .lcIn > span { border-width: 3px; }
+  [data-theme="bit"] .tag { font-size: 14px; padding: 5px 8px; }
 }

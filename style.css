@@ -16,7 +16,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px dashed var(--pink); outline-offset: 3px; }
 ::selection { background: var(--yellow); color: var(--ink); }
 .blob { overflow: visible; }
-.scene { display: none; }
+.scene, .deck { display: none; }
 .blob .ink2 { mix-blend-mode: multiply; }
 
 /* misregistered type: the pink plate printed a little off the blue one */
