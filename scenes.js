@@ -73,11 +73,14 @@ export function startScene(box, name) {
   };
   d.text = (str, x, y, col, alpha = 1) => { for (const ch of str) { d.art(FONT[ch] || FONT[" "], x, y, { X: col }, 1, alpha); x += 4; } };
 
+  // where the N of the neon sign is on screen, if this scene has one
+  box.hot = () => d.hot && d.hot.map((v) => v * P);
   function size() {
     if (box._gen !== gen) return removeEventListener("resize", size);
     d.W = Math.ceil(innerWidth / P); d.H = Math.ceil(innerHeight / P);
     for (const c of [cv, back]) { c.width = d.W; c.height = d.H; }
     cv.style.width = d.W * P + "px"; cv.style.height = d.H * P + "px";
+    d.hot = null;
     d.x = back.getContext("2d");
     scene.back(d);
     d.x = main;
@@ -214,6 +217,7 @@ const DRAW = {
         const tx = n.x + mw / 2 - 20, ty = n.y + mh + 5;
         if (ton) r(tx - 2, ty - 2, 43, 9, "#3df5e0", 0.06);
         d.text("NO PEEKING", tx, ty, ton ? "#5ef0e0" : "#1f4a48");
+        d.hot = [tx, ty, 3, 5]; // the N, for the secret stats board
       }
       // the jukebox's light tubes cycling through colours
       if (d.juke) {

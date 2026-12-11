@@ -143,6 +143,7 @@ export class Room {
     if (order[0] === bluffr) order.push(order.shift());
     this.s.game = { topic: topicId, secret, words: [secret], bluffr, order, alive: [...ids], turn: null, cycle: 1, clues: [], votes: {}, lastVote: null, accused: null, guess: null, winner: null, why: "", points: {} };
     this.s.phase = "role";
+    this.s.played = (this.s.played || 0) + 1;
     this.s.deadline = now + T.role;
     this.s.botAt = 0; this.s.startAt = 0; this.s.stamp++;
   }

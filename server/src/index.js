@@ -46,6 +46,7 @@ export default {
     const cors = { "Access-Control-Allow-Origin": origin, "Cache-Control": "no-store" };
     const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
     if (url.pathname === "/quick") return Response.json({ code: await lobby.quick() }, { headers: cors });
+    if (url.pathname === "/stats") return Response.json(await env.STATS.get(env.STATS.idFromName("main")).read(), { headers: cors });
     // party and solo codes are longer than they look guessable: 5 letters, and never listed anywhere
     if (url.pathname === "/new") return Response.json({ code: newCode(5) }, { headers: cors });
     if (url.pathname === "/ws") {
@@ -81,6 +82,67 @@ export class Lobby extends DurableObject {
     else open[code] = { count, waiting, at: Date.now() };
     await this.ctx.storage.put("open", open);
   }
+}
+
+// Counts for the stats board: who has played (by a hash of their browser's token, never the token itself),
+// games started, and who is connected right now. Days run on Texas time.
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" });
+const dayOf = (t) => DAY.format(t);
+export class Stats extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, day TEXT);
+      CREATE TABLE IF NOT EXISTS seen_day (id TEXT, day TEXT, PRIMARY KEY (id, day));
+      CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, players INTEGER DEFAULT 0, games INTEGER DEFAULT 0, peak INTEGER DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS online (code TEXT PRIMARY KEY, n INTEGER, at INTEGER);`);
+  }
+  bump(day, col, by = 1) {
+    this.sql.exec(`INSERT INTO days (day, ${col}) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET ${col} = ${col} + ?`, day, by, by);
+  }
+  player(id) {
+    const day = dayOf(Date.now());
+    this.sql.exec("INSERT OR IGNORE INTO seen (id, day) VALUES (?, ?)", id, day);
+    if (this.sql.exec("INSERT OR IGNORE INTO seen_day (id, day) VALUES (?, ?)", id, day).rowsWritten) this.bump(day, "players");
+  }
+  game() {
+    const day = dayOf(Date.now());
+    this.bump(day, "games");
+  }
+  room(code, n) {
+    if (n > 0) this.sql.exec("INSERT OR REPLACE INTO online (code, n, at) VALUES (?, ?, ?)", code, n, Date.now());
+    else this.sql.exec("DELETE FROM online WHERE code = ?", code);
+    const now = this.count();
+    const day = dayOf(Date.now());
+    this.sql.exec("INSERT INTO days (day, peak) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET peak = MAX(peak, ?)", day, now.people, now.people);
+  }
+  count() {
+    // a room that hasn't said anything for 3 hours is taken as gone
+    const cut = Date.now() - 3 * 3600e3;
+    this.sql.exec("DELETE FROM online WHERE at < ?", cut);
+    const { people, rooms } = this.sql.exec("SELECT COALESCE(SUM(n), 0) AS people, COUNT(*) AS rooms FROM online").one();
+    return { people, rooms };
+  }
+  read() {
+    const now = Date.now(), today = dayOf(now);
+    const days = [];
+    for (let k = 13; k >= 0; k--) {
+      const day = dayOf(now - k * 864e5);
+      const row = this.sql.exec("SELECT players, games, peak FROM days WHERE day = ?", day).toArray()[0] || { players: 0, games: 0, peak: 0 };
+      days.push({ day, ...row });
+    }
+    const all = this.sql.exec("SELECT COUNT(*) AS n FROM seen").one().n;
+    const games = this.sql.exec("SELECT COALESCE(SUM(games), 0) AS n FROM days").one().n;
+    const first = this.sql.exec("SELECT MIN(day) AS d FROM days").one().d;
+    // old per-day lists aren't needed once the day's count is saved
+    this.sql.exec("DELETE FROM seen_day WHERE day < ?", dayOf(now - 40 * 864e5));
+    return { online: this.count(), today: days.find((d) => d.day === today), days, total: { players: all, games }, since: first };
+  }
+}
+
+async function tokenId(token) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bluffr:" + token)));
+  return Array.from(h.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export class GameRoom extends DurableObject {
@@ -133,6 +195,7 @@ export class GameRoom extends DurableObject {
         if (other !== ws && other.deserializeAttachment()?.id === res.id) { other.serializeAttachment({ code: att.code, id: null }); this.refuse(other, "You joined from another tab."); }
       }
       ws.serializeAttachment({ code: att.code, id: res.id });
+      await this.stats().player(await tokenId(m.token)).catch(() => {});
       return this.after();
     }
     if (!att.id || !this.room) return;
@@ -177,6 +240,7 @@ export class GameRoom extends DurableObject {
     const now = Date.now();
     if (room.dead) {
       this.room = null;
+      await this.tellStats(room.s.code, 0);
       await this.tellLobby(room.s.code, 0, false, room.s.kind);
       await this.ctx.storage.deleteAlarm();
       await this.ctx.storage.deleteAll();
@@ -191,7 +255,23 @@ export class GameRoom extends DurableObject {
     // while a computer player is still thinking, that tick sets the alarm when it finishes
     if (next && !room.busy) await this.ctx.storage.setAlarm(Math.max(next, now + 50));
     const people = room.humans().filter((p) => p.connected).length;
+    // each new game is counted once: the room remembers how many it has already told about
+    if ((room.s.played || 0) > (room.s.told || 0)) {
+      room.s.told = room.s.played;
+      await this.ctx.storage.put("state", room.s);
+      await this.stats().game().catch(() => {});
+    }
+    await this.tellStats(room.s.code, people);
     await this.tellLobby(room.s.code, people, !room.inPlay(), room.s.kind);
+  }
+
+  stats() { return this.env.STATS.get(this.env.STATS.idFromName("main")); }
+
+  async tellStats(code, people) {
+    // say when the number changes, and at least every half hour so the board knows the room is still there
+    if (people === this.online && Date.now() - (this.onlineAt || 0) < 30 * 60e3) return;
+    this.online = people; this.onlineAt = Date.now();
+    await this.stats().room(code, people).catch(() => {});
   }
 
   async tellLobby(code, count, waiting, kind) {

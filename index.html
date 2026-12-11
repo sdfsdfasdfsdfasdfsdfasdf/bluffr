@@ -13,11 +13,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <!-- Every file is loaded as name?v=N. Bump N on each release so a browser never mixes old and new files. -->
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <script type="importmap">
 { "imports": {
-  "./app.js": "./app.js?v=16", "./avatar.js": "./avatar.js?v=16", "./music.js": "./music.js?v=16", "./scenes.js": "./scenes.js?v=16", "./pixel.js": "./pixel.js?v=16",
-  "./shared/room.js": "./shared/room.js?v=16", "./shared/brain.js": "./shared/brain.js?v=16", "./shared/words.js": "./shared/words.js?v=16"
+  "./app.js": "./app.js?v=17", "./avatar.js": "./avatar.js?v=17", "./music.js": "./music.js?v=17", "./scenes.js": "./scenes.js?v=17", "./pixel.js": "./pixel.js?v=17",
+  "./shared/room.js": "./shared/room.js?v=17", "./shared/brain.js": "./shared/brain.js?v=17", "./shared/words.js": "./shared/words.js?v=17"
 } }
 </script>
 <script>
@@ -25,7 +25,7 @@
   try {
     const s = new URLSearchParams(location.search).get("style");
     if (s) localStorage.setItem("bluffr.style", s);
-    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=16">'); }
+    if ((s || localStorage.getItem("bluffr.style")) !== "print") { document.documentElement.dataset.theme = "bit"; document.write('<link rel="stylesheet" href="bit.css?v=17">'); }
   } catch {}
 </script>
 </head>
@@ -129,6 +129,10 @@
 
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=16"></script>
+<dialog id="statsBox" class="sheet statsBox" aria-labelledby="statsTitle">
+  <div class="statsTop"><h2 id="statsTitle">Bluffr stats</h2><button class="link" id="statsClose" aria-label="Close stats">X</button></div>
+  <div id="statsBody"><p class="statsNote">Loading...</p></div>
+</dialog>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

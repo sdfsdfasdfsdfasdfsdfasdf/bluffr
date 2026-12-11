@@ -363,3 +363,27 @@
   [data-theme="bit"] .stage.onStage .seat:not(.empty)::after { top: 56px; }
   [data-theme="bit"] .stage.onStage::before { top: 112px; }
 }
+
+/* the secret stats board (double-click the N of the NO PEEKING sign) */
+.statsBox { width: min(560px, calc(100vw - 24px)); padding: 18px 20px 14px; color: var(--ink); margin: auto; }
+[data-theme="bit"] .statsBox { background: var(--panel); }
+.statsBox::backdrop { background: rgba(10, 5, 18, .75); }
+.statsTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.statsTop h2 { margin: 0; font: 700 22px var(--display); color: #5ef0e0; letter-spacing: .04em; }
+.statGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--well); border: 3px solid var(--edge); padding: 10px 10px 9px; display: flex; flex-direction: column; gap: 3px; clip-path: var(--notch); }
+.stat b { font: 700 34px var(--display); line-height: 1; color: var(--yellow); }
+.stat.hot b { color: #5ef0e0; }
+.stat.hot b::before { content: ""; display: inline-block; width: 9px; height: 9px; background: #3df56b; margin: 0 7px 5px 0; vertical-align: middle; animation: statBlink 1.2s steps(2) infinite; }
+@keyframes statBlink { 50% { opacity: .25; } }
+.stat span { font: 12px var(--label); color: var(--ink); }
+.stat i { font: normal 10px var(--label); color: var(--dim); }
+.statsBox h3 { font: 11px var(--label); color: var(--dim); margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .08em; }
+.statBars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; height: 110px; align-items: end; background: var(--well); border: 3px solid var(--edge); padding: 8px 6px 4px; }
+.statBars .sBar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; }
+.statBars em { font: normal 9px var(--label); color: var(--dim); }
+.statBars s { display: block; width: 100%; flex: none; text-decoration: none; min-height: 2px; background: var(--pink); box-shadow: inset 0 3px 0 #ff9ccc; }
+.statBars .sBar:last-child s { background: #5ef0e0; box-shadow: inset 0 3px 0 #c4fff8; }
+.statBars u { text-decoration: none; font: 9px var(--label); color: var(--dim); }
+.statsNote { font: 10px var(--label); color: var(--dim); margin: 10px 0 0; }
+@media (max-width: 520px) { .statGrid { grid-template-columns: 1fr; } .stat b { font-size: 28px; } }

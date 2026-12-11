@@ -663,3 +663,43 @@ if (/^[A-Z]{5,6}$/.test(invited) && !offline) {
   if ($("name").value) enter(invited, null);
   else { $("code").value = invited; toast("Pick a name, then press Join!"); $("name").focus(); }
 }
+
+/* ---------- the secret stats board: double-click the N of the NO PEEKING sign ---------- */
+let statsTimer = 0;
+async function loadStats() {
+  try {
+    const s = await (await fetch(`${API}/stats`, { cache: "no-store" })).json();
+    const n = (x) => Number(x || 0).toLocaleString();
+    const top = Math.max(1, ...s.days.map((d) => d.players));
+    const label = (day) => new Date(day + "T12:00").toLocaleDateString(undefined, { weekday: "narrow" });
+    $("statsBody").innerHTML = `
+      <div class="statGrid">
+        <div class="stat hot"><b>${n(s.online.people)}</b><span>online now</span><i>in ${n(s.online.rooms)} ${s.online.rooms === 1 ? "room" : "rooms"}</i></div>
+        <div class="stat"><b>${n(s.today.players)}</b><span>played today</span><i>${n(s.today.games)} ${s.today.games === 1 ? "game" : "games"} · most at once ${n(s.today.peak)}</i></div>
+        <div class="stat"><b>${n(s.total.players)}</b><span>have ever played</span><i>${n(s.total.games)} games in all</i></div>
+      </div>
+      <h3>Players, last 14 days</h3>
+      <div class="statBars">${s.days.map((d) => `<div class="sBar" title="${esc(d.day)}: ${d.players} players, ${d.games} games"><em>${d.players || ""}</em><s style="height:${Math.round((d.players / top) * 72)}%"></s><u>${label(d.day)}</u></div>`).join("")}</div>
+      <p class="statsNote">Counting since ${s.since ? esc(new Date(s.since + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })) : "today"}. Bots don't count. Updates every 10 seconds.</p>`;
+  } catch {
+    $("statsBody").innerHTML = `<p class="statsNote">Couldn't reach the server.</p>`;
+  }
+}
+function openStats() {
+  const box = $("statsBox");
+  if (box.open) return;
+  box.showModal(); SFX.pop();
+  loadStats();
+  statsTimer = setInterval(loadStats, 10000);
+}
+$("statsBox").addEventListener("close", () => clearInterval(statsTimer));
+$("statsClose").onclick = () => $("statsBox").close();
+$("statsBox").addEventListener("click", (e) => { if (e.target === $("statsBox")) $("statsBox").close(); });
+document.addEventListener("dblclick", (e) => {
+  if (document.documentElement.dataset.theme !== "bit") return;
+  const n = $("scene")?.hot?.();
+  const pad = 8;
+  if (!n || e.clientX < n[0] - pad || e.clientX > n[0] + n[2] + pad || e.clientY < n[1] - pad || e.clientY > n[1] + n[3] + pad) return;
+  getSelection()?.removeAllRanges();
+  openStats();
+});
