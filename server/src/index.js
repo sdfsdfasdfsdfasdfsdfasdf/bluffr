@@ -9,17 +9,29 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => LETTERS[b % LETTERS.length]).join("");
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
-// anything.bluffr.party shows the site and stays at that address. The pages come from bluffr.party
-// (GitHub Pages); if the subdomain is a live party's code (kgjvp.bluffr.party), the page is told to join it.
+// The Worker stands in front of the whole site: bluffr.party and anything.bluffr.party. The pages live on
+// GitHub Pages; Cloudflare's proxy hides that origin, and every page gets security headers.
+// On a subdomain the site stays at that address; if it's a live party's code (kgjvp.bluffr.party), the page joins it.
+const SECURITY = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+};
 async function serveSite(req, url, env) {
+  if (url.hostname === "www.bluffr.party") return Response.redirect(`https://bluffr.party${url.pathname}${url.search}`, 301);
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
+  // a Worker's request to its own domain goes straight to the origin (GitHub Pages), never back through the Worker
   const res = await fetch(`https://bluffr.party${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.get("Accept") || "*/*" }, redirect: "follow" });
-  if (!(res.headers.get("Content-Type") || "").includes("text/html")) return res;
-  const sub = url.hostname.slice(0, -".bluffr.party".length).split(".").pop().toUpperCase();
+  const page = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY)) page.headers.set(k, v);
+  page.headers.delete("x-github-request-id");
+  if (!(res.headers.get("Content-Type") || "").includes("text/html")) return page;
+  page.headers.set("Cache-Control", "no-store");
+  const sub = url.hostname === "bluffr.party" ? "" : url.hostname.slice(0, -".bluffr.party".length).split(".").pop().toUpperCase();
   let live = false;
   if (sub.length === 5 && [...sub].every((ch) => LETTERS.includes(ch))) live = await env.ROOM.get(env.ROOM.idFromName(sub)).isOpenParty().catch(() => false);
-  const page = new Response(res.body, res);
-  page.headers.set("Cache-Control", "no-store");
   if (!live) return page;
   return new HTMLRewriter().on("head", { element: (head) => head.append(`<meta name="bluffr-room" content="${sub}">`, { html: true }) }).transform(page);
 }
@@ -27,7 +39,7 @@ async function serveSite(req, url, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.hostname.endsWith(".bluffr.party") && url.hostname !== "api.bluffr.party") return serveSite(req, url, env);
+    if (url.hostname !== "api.bluffr.party" && (url.hostname === "bluffr.party" || url.hostname.endsWith(".bluffr.party"))) return serveSite(req, url, env);
     const origin = req.headers.get("Origin") || "";
     if (url.pathname === "/") return new Response("bluffr server is up");
     if (!ORIGINS.test(origin)) return new Response("forbidden", { status: 403 });
