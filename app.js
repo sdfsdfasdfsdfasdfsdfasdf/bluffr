@@ -676,7 +676,7 @@ async function loadStats() {
       <div class="statGrid">
         <div class="stat hot"><b>${n(s.online.people)}</b><span>online now</span><i>in ${n(s.online.rooms)} ${s.online.rooms === 1 ? "room" : "rooms"}</i></div>
         <div class="stat"><b>${n(s.today.players)}</b><span>played today</span><i>${n(s.today.games)} ${s.today.games === 1 ? "game" : "games"} · most at once ${n(s.today.peak)}</i></div>
-        <div class="stat"><b>${n(s.total.players)}</b><span>have ever played</span><i>${n(s.total.games)} games in all</i></div>
+        <div class="stat"><b>${n(s.total.players)}</b><span>have ever played</span><i>${n(s.total.games)} ${s.total.games === 1 ? "game" : "games"} in all</i></div>
       </div>
       <h3>Players, last 14 days</h3>
       <div class="statBars">${s.days.map((d) => `<div class="sBar" title="${esc(d.day)}: ${d.players} players, ${d.games} games"><em>${d.players || ""}</em><s style="height:${Math.round((d.players / top) * 72)}%"></s><u>${label(d.day)}</u></div>`).join("")}</div>
