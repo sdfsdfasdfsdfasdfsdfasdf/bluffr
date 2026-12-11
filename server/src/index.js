@@ -8,9 +8,21 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => LETTERS[b % LETTERS.length]).join("");
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
+// anything.bluffr.party leads to the site; a live party's code (kgjvp.bluffr.party) drops you into that party
+async function toSite(url, env) {
+  const sub = url.hostname.slice(0, -".bluffr.party".length).split(".").pop().toUpperCase();
+  let to = "https://bluffr.party/";
+  if (sub.length === 5 && [...sub].every((ch) => LETTERS.includes(ch))) {
+    const live = await env.ROOM.get(env.ROOM.idFromName(sub)).isOpenParty().catch(() => false);
+    if (live) to += `?room=${sub}`;
+  }
+  return Response.redirect(to, 302);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.hostname.endsWith(".bluffr.party") && url.hostname !== "api.bluffr.party") return toSite(url, env);
     const origin = req.headers.get("Origin") || "";
     if (url.pathname === "/") return new Response("bluffr server is up");
     if (!ORIGINS.test(origin)) return new Response("forbidden", { status: 403 });
@@ -67,6 +79,11 @@ export class GameRoom extends DurableObject {
       const saved = await ctx.storage.get("state");
       if (saved) this.room = new Room(saved, this.brain);
     });
+  }
+
+  // is this a party with people in it (for code.bluffr.party links)
+  isOpenParty() {
+    return !!this.room && this.room.s.kind === "party" && this.room.s.players.length > 0;
   }
 
   async fetch(req) {
