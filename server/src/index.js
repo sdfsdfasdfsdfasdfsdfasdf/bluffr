@@ -3,26 +3,31 @@ import { DurableObject } from "cloudflare:workers";
 import { Room, freshState, MAX_PLAYERS } from "../../shared/room.js";
 import { makeBrain } from "../../shared/brain.js";
 
-const ORIGINS = /^https?:\/\/((www\.)?bluffr\.party|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/;
+// the site is served on bluffr.party and on any subdomain of it (anything.bluffr.party)
+const ORIGINS = /^https?:\/\/(([a-z0-9-]+\.)?bluffr\.party|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => LETTERS[b % LETTERS.length]).join("");
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
-// anything.bluffr.party leads to the site; a live party's code (kgjvp.bluffr.party) drops you into that party
-async function toSite(url, env) {
+// anything.bluffr.party shows the site and stays at that address. The pages come from bluffr.party
+// (GitHub Pages); if the subdomain is a live party's code (kgjvp.bluffr.party), the page is told to join it.
+async function serveSite(req, url, env) {
+  if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
+  const res = await fetch(`https://bluffr.party${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.get("Accept") || "*/*" }, redirect: "follow" });
+  if (!(res.headers.get("Content-Type") || "").includes("text/html")) return res;
   const sub = url.hostname.slice(0, -".bluffr.party".length).split(".").pop().toUpperCase();
-  let to = "https://bluffr.party/";
-  if (sub.length === 5 && [...sub].every((ch) => LETTERS.includes(ch))) {
-    const live = await env.ROOM.get(env.ROOM.idFromName(sub)).isOpenParty().catch(() => false);
-    if (live) to += `?room=${sub}`;
-  }
-  return Response.redirect(to, 302);
+  let live = false;
+  if (sub.length === 5 && [...sub].every((ch) => LETTERS.includes(ch))) live = await env.ROOM.get(env.ROOM.idFromName(sub)).isOpenParty().catch(() => false);
+  const page = new Response(res.body, res);
+  page.headers.set("Cache-Control", "no-store");
+  if (!live) return page;
+  return new HTMLRewriter().on("head", { element: (head) => head.append(`<meta name="bluffr-room" content="${sub}">`, { html: true }) }).transform(page);
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.hostname.endsWith(".bluffr.party") && url.hostname !== "api.bluffr.party") return toSite(url, env);
+    if (url.hostname.endsWith(".bluffr.party") && url.hostname !== "api.bluffr.party") return serveSite(req, url, env);
     const origin = req.headers.get("Origin") || "";
     if (url.pathname === "/") return new Response("bluffr server is up");
     if (!ORIGINS.test(origin)) return new Response("forbidden", { status: 403 });

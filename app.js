@@ -656,8 +656,9 @@ function toast(text) {
   toastTimer = setTimeout(() => ($("toast").hidden = true), 3200);
 }
 
-// invite links and refreshes drop straight back into the room
-const invited = (params.get("room") || "").toUpperCase();
+// invite links and refreshes drop straight back into the room. On a party's own address (kgjvp.bluffr.party)
+// the server marks the page with that party's code while the party is open.
+const invited = (params.get("room") || document.querySelector('meta[name="bluffr-room"]')?.content || "").toUpperCase();
 if (/^[A-Z]{5,6}$/.test(invited) && !offline) {
   if ($("name").value) enter(invited, null);
   else { $("code").value = invited; toast("Pick a name, then press Join!"); $("name").focus(); }
