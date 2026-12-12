@@ -3,13 +3,21 @@ import { DurableObject } from "cloudflare:workers";
 import { Room, freshState, MAX_PLAYERS } from "../../shared/room.js";
 import { makeBrain } from "../../shared/brain.js";
 
-// the site is served on bluffr.party and on any subdomain of it (anything.bluffr.party)
-const ORIGINS = /^https?:\/\/(([a-z0-9-]+\.)?bluffr\.party|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/;
+// Every domain the site runs on. To add one: put it in Cloudflare, add it here and its two routes in
+// wrangler.jsonc (example.com/* and *.example.com/*). The stats board counts players for each domain.
+const SITES = ["bluffr.party"];
+const MAIN = SITES[0]; // where the pages are fetched from
+const siteOf = (host) => SITES.find((s) => host === s || host.endsWith("." + s)) || "";
+const isLocal = (host) => host === "localhost" || host === "127.0.0.1";
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newCode = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => LETTERS[b % LETTERS.length]).join("");
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+// which site a request came from, by its Origin header ("" if it isn't one of ours)
+function originSite(origin) {
+  try { const u = new URL(origin); return isLocal(u.hostname) ? "localhost" : siteOf(u.hostname); } catch { return ""; }
+}
 
-// The Worker stands in front of the whole site: bluffr.party and anything.bluffr.party. The pages live on
+// The Worker stands in front of the whole site on every domain and subdomain. The pages live on
 // GitHub Pages; Cloudflare's proxy hides that origin, and every page gets security headers.
 // On a subdomain the site stays at that address; if it's a live party's code (kgjvp.bluffr.party), the page joins it.
 const SECURITY = {
@@ -19,17 +27,17 @@ const SECURITY = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
-async function serveSite(req, url, env) {
-  if (url.hostname === "www.bluffr.party") return Response.redirect(`https://bluffr.party${url.pathname}${url.search}`, 301);
+async function serveSite(req, url, env, site) {
+  if (url.hostname === "www." + site) return Response.redirect(`https://${site}${url.pathname}${url.search}`, 301);
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("method not allowed", { status: 405 });
-  // a Worker's request to its own domain goes straight to the origin (GitHub Pages), never back through the Worker
-  const res = await fetch(`https://bluffr.party${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.get("Accept") || "*/*" }, redirect: "follow" });
+  // on the main domain this goes straight to the origin (GitHub Pages); from another domain it passes through here once more
+  const res = await fetch(`https://${MAIN}${url.pathname}${url.search}`, { method: req.method, headers: { Accept: req.headers.get("Accept") || "*/*" }, redirect: "follow" });
   const page = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY)) page.headers.set(k, v);
   page.headers.delete("x-github-request-id");
   if (!(res.headers.get("Content-Type") || "").includes("text/html")) return page;
   page.headers.set("Cache-Control", "no-store");
-  const sub = url.hostname === "bluffr.party" ? "" : url.hostname.slice(0, -".bluffr.party".length).split(".").pop().toUpperCase();
+  const sub = url.hostname === site ? "" : url.hostname.slice(0, -(site.length + 1)).split(".").pop().toUpperCase();
   let live = false;
   if (sub.length === 5 && [...sub].every((ch) => LETTERS.includes(ch))) live = await env.ROOM.get(env.ROOM.idFromName(sub)).isOpenParty().catch(() => false);
   if (!live) return page;
@@ -39,10 +47,11 @@ async function serveSite(req, url, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.hostname !== "api.bluffr.party" && (url.hostname === "bluffr.party" || url.hostname.endsWith(".bluffr.party"))) return serveSite(req, url, env);
+    const site = siteOf(url.hostname);
+    if (site && url.hostname !== "api." + MAIN) return serveSite(req, url, env, site);
     const origin = req.headers.get("Origin") || "";
     if (url.pathname === "/") return new Response("bluffr server is up");
-    if (!ORIGINS.test(origin)) return new Response("forbidden", { status: 403 });
+    if (!originSite(origin)) return new Response("forbidden", { status: 403 });
     const cors = { "Access-Control-Allow-Origin": origin, "Cache-Control": "no-store" };
     const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
     if (url.pathname === "/quick") return Response.json({ code: await lobby.quick() }, { headers: cors });
@@ -95,15 +104,19 @@ export class Stats extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, day TEXT);
       CREATE TABLE IF NOT EXISTS seen_day (id TEXT, day TEXT, PRIMARY KEY (id, day));
       CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, players INTEGER DEFAULT 0, games INTEGER DEFAULT 0, peak INTEGER DEFAULT 0);
-      CREATE TABLE IF NOT EXISTS online (code TEXT PRIMARY KEY, n INTEGER, at INTEGER);`);
+      CREATE TABLE IF NOT EXISTS online (code TEXT PRIMARY KEY, n INTEGER, at INTEGER);
+      CREATE TABLE IF NOT EXISTS site_seen (site TEXT, id TEXT, PRIMARY KEY (site, id));
+      CREATE TABLE IF NOT EXISTS site_day (site TEXT, id TEXT, day TEXT, PRIMARY KEY (site, id, day));`);
   }
   bump(day, col, by = 1) {
     this.sql.exec(`INSERT INTO days (day, ${col}) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET ${col} = ${col} + ?`, day, by, by);
   }
-  player(id) {
+  player(id, site = "") {
     const day = dayOf(Date.now());
     this.sql.exec("INSERT OR IGNORE INTO seen (id, day) VALUES (?, ?)", id, day);
     if (this.sql.exec("INSERT OR IGNORE INTO seen_day (id, day) VALUES (?, ?)", id, day).rowsWritten) this.bump(day, "players");
+    // the same person can count once for each domain they play on
+    if (site && site !== "localhost") { this.sql.exec("INSERT OR IGNORE INTO site_seen (site, id) VALUES (?, ?)", site, id); this.sql.exec("INSERT OR IGNORE INTO site_day (site, id, day) VALUES (?, ?, ?)", site, id, day); }
   }
   game() {
     const day = dayOf(Date.now());
@@ -136,7 +149,10 @@ export class Stats extends DurableObject {
     const first = this.sql.exec("SELECT MIN(day) AS d FROM days").one().d;
     // old per-day lists aren't needed once the day's count is saved
     this.sql.exec("DELETE FROM seen_day WHERE day < ?", dayOf(now - 40 * 864e5));
-    return { online: this.count(), today: days.find((d) => d.day === today), days, total: { players: all, games }, since: first };
+    this.sql.exec("DELETE FROM site_day WHERE day < ?", dayOf(now - 40 * 864e5));
+    const sites = this.sql.exec(`SELECT site, COUNT(*) AS total, (SELECT COUNT(*) FROM site_day d WHERE d.site = s.site AND d.day = ?) AS today,
+      (SELECT COUNT(DISTINCT id) FROM site_day d WHERE d.site = s.site AND d.day >= ?) AS week FROM site_seen s GROUP BY site ORDER BY total DESC`, today, dayOf(now - 6 * 864e5)).toArray();
+    return { online: this.count(), today: days.find((d) => d.day === today), days, total: { players: all, games }, since: first, sites };
   }
 }
 
@@ -169,7 +185,7 @@ export class GameRoom extends DurableObject {
     const code = new URL(req.url).searchParams.get("room").toUpperCase();
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ code, id: null });
+    server.serializeAttachment({ code, id: null, site: originSite(req.headers.get("Origin") || "") });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -194,8 +210,8 @@ export class GameRoom extends DurableObject {
       for (const other of this.ctx.getWebSockets()) {
         if (other !== ws && other.deserializeAttachment()?.id === res.id) { other.serializeAttachment({ code: att.code, id: null }); this.refuse(other, "You joined from another tab."); }
       }
-      ws.serializeAttachment({ code: att.code, id: res.id });
-      await this.stats().player(await tokenId(m.token)).catch(() => {});
+      ws.serializeAttachment({ code: att.code, id: res.id, site: att.site });
+      await this.stats().player(await tokenId(m.token), att.site || "").catch(() => {});
       return this.after();
     }
     if (!att.id || !this.room) return;

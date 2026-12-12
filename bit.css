@@ -387,3 +387,11 @@
 .statBars u { text-decoration: none; font: 9px var(--label); color: var(--dim); }
 .statsNote { font: 10px var(--label); color: var(--dim); margin: 10px 0 0; }
 @media (max-width: 520px) { .statGrid { grid-template-columns: 1fr; } .stat b { font-size: 28px; } }
+.siteList { display: flex; flex-direction: column; gap: 4px; }
+.siteRow { display: grid; grid-template-columns: 1fr auto auto auto; gap: 14px; align-items: center; background: var(--well); border: 3px solid var(--edge); padding: 7px 10px; font: 11px var(--label); color: var(--dim); }
+.siteRow b { font: 700 15px var(--display); color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.siteRow span:last-child { color: var(--yellow); }
+.siteRow.top { border-color: var(--yellow); }
+.siteRow.top b::before { content: "♛ "; color: var(--yellow); }
+.siteRow.here b::after { content: " (you're here)"; font: 10px var(--label); color: var(--dim); }
+@media (max-width: 520px) { .siteRow { grid-template-columns: 1fr 1fr 1fr; } .siteRow b { grid-column: 1 / -1; } }

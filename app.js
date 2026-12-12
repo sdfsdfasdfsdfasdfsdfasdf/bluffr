@@ -680,6 +680,8 @@ async function loadStats() {
       </div>
       <h3>Players, last 14 days</h3>
       <div class="statBars">${s.days.map((d) => `<div class="sBar" title="${esc(d.day)}: ${d.players} players, ${d.games} games"><em>${d.players || ""}</em><s style="height:${Math.round((d.players / top) * 72)}%"></s><u>${label(d.day)}</u></div>`).join("")}</div>
+      <h3>Players by domain</h3>
+      <div class="siteList">${(s.sites || []).length ? s.sites.map((d, k) => `<div class="siteRow${k === 0 && s.sites.length > 1 ? " top" : ""}${d.site === location.hostname.replace(/^.*?([^.]+\.[^.]+)$/, "$1") ? " here" : ""}"><b>${esc(d.site)}</b><span>${n(d.today)} today</span><span>${n(d.week)} this week</span><span>${n(d.total)} all time</span></div>`).join("") : `<p class="statsNote">Nobody yet.</p>`}</div>
       <p class="statsNote">Counting since ${s.since ? esc(new Date(s.since + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })) : "today"}. Bots don't count. Updates every 10 seconds.</p>`;
   } catch {
     $("statsBody").innerHTML = `<p class="statsNote">Couldn't reach the server.</p>`;

@@ -6,7 +6,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   // api.bluffr.party is the game server; the Worker also stands in front of the site itself (bluffr.party,
-  // whose DNS records are proxied) and every other subdomain (a proxied "*" record)
+  // whose DNS records are proxied) and every other subdomain (a proxied "*" record). Another domain needs the same
+  // two routes (example.com/* and *.example.com/*), proxied DNS records, and a line in SITES in src/index.js
   "routes": [
     { "pattern": "api.bluffr.party", "custom_domain": true },
     { "pattern": "bluffr.party/*", "zone_name": "bluffr.party" },
