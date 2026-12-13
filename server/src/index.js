@@ -5,7 +5,7 @@ import { makeBrain } from "../../shared/brain.js";
 
 // Every domain the site runs on. To add one: put it in Cloudflare, add it here and its two routes in
 // wrangler.jsonc (example.com/* and *.example.com/*). The stats board counts players for each domain.
-const SITES = ["bluffr.party"];
+const SITES = ["bluffr.party", "joinbluffr.com"];
 const MAIN = SITES[0]; // where the pages are fetched from
 const siteOf = (host) => SITES.find((s) => host === s || host.endsWith("." + s)) || "";
 const isLocal = (host) => host === "localhost" || host === "127.0.0.1";

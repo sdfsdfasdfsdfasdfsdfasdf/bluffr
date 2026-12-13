@@ -11,7 +11,9 @@
   "routes": [
     { "pattern": "api.bluffr.party", "custom_domain": true },
     { "pattern": "bluffr.party/*", "zone_name": "bluffr.party" },
-    { "pattern": "*.bluffr.party/*", "zone_name": "bluffr.party" }
+    { "pattern": "*.bluffr.party/*", "zone_name": "bluffr.party" },
+    { "pattern": "joinbluffr.com/*", "zone_name": "joinbluffr.com" },
+    { "pattern": "*.joinbluffr.com/*", "zone_name": "joinbluffr.com" }
   ],
   "ai": { "binding": "AI" },
   "durable_objects": {
