@@ -3,6 +3,10 @@
 // the long tail is there so the bots accept the many fair clues a person might give.
 // A word may have spaces ("Star Wars"); a clue is one word.
 import { tooClose } from "./brain.js";
+import { MORE, MORE2, MORE3 } from "./more.js";
+
+const EXTRA = {};
+for (const r of [MORE, MORE2, MORE3].join("\n").trim().split("\n")) { const i = r.indexOf(":"); if (i < 0) continue; const k = r.slice(0, i).trim(); EXTRA[k] = [...(EXTRA[k] || []), ...r.slice(i + 1).trim().split(/\s+/)]; }
 
 // clues that give the word away ("toast" for Toaster) are dropped: nobody may say them
 const T = (name, icon, vague, rows) => ({
@@ -11,7 +15,8 @@ const T = (name, icon, vague, rows) => ({
   icon,
   words: rows.trim().split("\n").map((r) => {
     const [word, clues] = r.split(":");
-    return { word: word.trim(), clues: [...new Set(clues.trim().split(/\s+/))].filter((c) => !tooClose(c, word.trim())) };
+    const all = [...clues.trim().split(/\s+/), ...(EXTRA[word.trim()] || [])].map((c) => c.toLowerCase());
+    return { word: word.trim(), clues: [...new Set(all)].filter((c) => !tooClose(c, word.trim())) };
   }),
 });
 
@@ -68,7 +73,7 @@ Church: pews pray sunday choir steeple wedding quiet god bible priest bell holy 
 Desert: sand hot dry cactus camel dunes sun sahara thirst heat mirage oasis empty scorpion barren
 Castle: king moat knights towers stone medieval throne queen princess walls drawbridge fortress royal dragon kingdom
 Restaurant: menu waiter table tip chef order dinner food eat reservation bill kitchen date dishes waitress meal
-Space-station: orbit astronaut floating gravity rocket earth science iss nasa zero satellite capsule modules weightless
+Mall: shopping stores escalator food court clothes teens hangout parking busy weekend bags sales fountain cinema walk friends money buy pretzel
 `),
   sports: T("Sports", "🏆", "compete athlete practice win score team skill training medal fans game play ball olympics coach", `
 Soccer: goal kick pitch referee worldcup net feet ball messi penalty striker cleats grass card offside keeper
@@ -194,7 +199,7 @@ Animal Crossing: island villagers bells raccoon nook fishing turnips cozy town r
 Angry Birds: slingshot pigs birds red fling launch phone tower destroy app
 Candy Crush: match sweets three phone level colors puzzle swipe lives app
 Grand Theft Auto: cars crime city steal police wanted heist driving chaos guns
-Space Invaders: aliens shoot arcade retro descending laser rows classic ufo
+Subway Surfers: run train tracks coins graffiti endless mobile jump dodge police dog hoverboard skate phone swipe kids rail
 `),
   pop: T("Pop culture", "📱", "internet trend viral famous online popular phone app brand fans social everyone kids", `
 Emoji: smiley face text yellow icon heart laugh cry thumbs phone message tiny
@@ -258,15 +263,15 @@ Thanksgiving: turkey family dinner pie november thanks stuffing parade gravy
 Valentine's Day: love hearts roses chocolate cupid date card red romance
 New Year: midnight countdown fireworks resolution party champagne kiss ball
 Birthday: cake candles presents party balloons wish age song older
-Hanukkah: menorah candles eight nights dreidel latkes jewish lights
+Prom: dance dress suit tuxedo corsage limo date king queen school seniors night photos formal gown ask fancy music
 Fourth of July: fireworks america independence flag barbecue parade usa red
 St Patrick's Day: green irish shamrock leprechaun luck parade pot gold
 Wedding: bride groom ring vows dress cake church marry kiss
 Graduation: cap gown diploma school ceremony toss speech degree
 April Fools: prank joke trick funny fake laugh gag april
-Diwali: lights lamps india festival fireworks sweets rangoli hindu
+Sleepover: friends pajamas pillows movies snacks night late gossip sleeping bag games truth dare stay sleep fort pizza scary
 Mother's Day: mom flowers breakfast card may love family brunch
-Lunar New Year: dragon red envelopes lanterns firecrackers zodiac china dumplings
+Snow Day: cancelled school snow cold sled snowman home free surprise winter morning news blizzard cocoa snowball lazy
 `),
   countries: T("Countries", "🌍", "travel country flag language culture people capital map visit abroad passport food famous", `
 USA: america stars stripes washington eagle hollywood burgers states liberty
@@ -283,8 +288,8 @@ India: taj mahal curry spices cricket bollywood elephants delhi
 England: london queen tea rain big ben bus red royal accent
 Greece: athens islands olympics gods ruins olives white blue
 Ireland: green shamrock dublin irish luck rain pubs leprechaun
-Switzerland: alps chocolate cheese watches banks neutral ski mountains
-Norway: fjords vikings northern lights snow salmon oslo cold
+Spain: paella flamenco madrid barcelona siesta bulls football sun beaches tapas spanish guitar orange hot olive
+Germany: berlin sausages beer pretzels cars autobahn castles oktoberfest german football wall bread efficient lederhosen
 `),
 };
 

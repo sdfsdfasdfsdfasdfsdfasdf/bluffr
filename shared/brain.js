@@ -58,9 +58,9 @@ export function makeBrain(ai = null) {
   // how well each clue fits the secret, 0 to 10, only for clues the lists don't settle
   async function aiRate(word, clues) {
     if (!clues.length) return {};
-    const out = await ask(`Secret word: ${word}.\nIn a party game, players give one-word clues about the secret word. Clues are meant to be vague, so be generous: anything people link with it (what it looks like, where it is, what it does, how it feels, famous examples, related things) is related.\nRate each clue from 0 (no link at all) to 10 (clearly linked).\nClues: ${clues.join(", ")}\nReply with only lines like clue=number.`);
+    const out = await ask(`Secret word: ${word}.\nIn a party game, players give one-word clues about the secret word. Clues are meant to be vague, so be generous: anything people link with it (what it looks like, where it is, what it does, how it feels, famous examples, related things) is related.\nA real player who knows the word would happily say any of these. Only a clue with no sensible link at all, or one that clearly points at a different thing, is a 0 to 2.\nRate each clue from 0 (no link at all) to 10 (clearly linked).\nClues: ${clues.join(", ")}\nReply with only lines like clue=number.`);
     const res = {};
-    for (const m of String(out || "").matchAll(/([\p{L}\p{N}'’-]+)\s*[=:]\s*(\d+)/gu)) res[norm(m[1])] = Math.min(10, +m[2]);
+    for (const m of String(out || "").matchAll(/^[\s\-*\d.)]*["“]?([^="”:\n]+?)["”]?\s*[=:]\s*(\d+)/gmu)) res[norm(m[1])] = Math.min(10, +m[2]);
     return res;
   }
 
@@ -81,6 +81,9 @@ export function makeBrain(ai = null) {
           if (/^[\p{L}-]{2,20}$/u.test(w) && !used(w) && !tooClose(w, word)) return w.toLowerCase();
           return pick(topic.vague.filter((c) => !used(c))) || pick(["familiar", "classic", "popular"]);
         }
+        // now and then a plain vague word, like people often say
+        const vagueOk = topic.vague.filter((c) => !used(c));
+        if (vagueOk.length && Math.random() < 0.2) return pick(vagueOk);
         return pick(Math.random() < 0.75 && subtle.length ? subtle : mine);
       }
       // only this round's clues are about the word in play
@@ -123,11 +126,11 @@ export function makeBrain(ai = null) {
           const w = c.w != null ? topic.words[c.w] : judge;
           if (c.text === "…") s = 1.8;
           else if (fits(c.text, w)) s = -1;
-          else if (c.cycle === ctx.cycle && norm(c.text) in ratings) { const r = ratings[norm(c.text)]; s = r >= 5 ? -0.8 : r >= 2 ? 0.3 : 1.4; }
+          else if (c.cycle === ctx.cycle && norm(c.text) in ratings) { const r = ratings[norm(c.text)]; s = r >= 4 ? -0.8 : r >= 2 ? 0.2 : 1.2; }
           // a word that clearly belongs to another word on the board is suspicious;
           // a word the bots just don't know gets the benefit of the doubt, as a person would give it
-          else if (topic.vague.some((k) => same(k, c.text))) s = 0.7;
-          else s = topic.words.some((w2) => w2 !== w && fits(c.text, w2)) ? 1.5 : 0.1;
+          else if (topic.vague.some((k) => same(k, c.text))) s = 0.4;
+          else s = topic.words.some((w2) => w2 !== w && fits(c.text, w2)) ? 1.2 : 0;
           total += s;
           if (s > worstScore) { worstScore = s; worst = c.text; }
         }
@@ -138,9 +141,15 @@ export function makeBrain(ai = null) {
       if (unsure && !ctx.lastCycle) {
         return { target: "skip", line: pick(["not sure yet…", "let's hear one more round", "no clear suspect for me", "hmm, keep going"]) };
       }
-      const who = nameOf(top.id);
-      const line = top.worst === "…" ? `${who} said nothing at all` : pick([`"${top.worst}"? really, ${who}?`, `${who} is bluffing, I can feel it`, `"${top.worst}" was weird`, `my vote's on ${who}`]);
-      return { target: top.id, line };
+      let chosen = top;
+      if (unsure) {
+        const weights = scored.map((x) => Math.exp(2 * x.sus));
+        let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+        chosen = scored.find((x, i) => (r -= weights[i]) <= 0) || top;
+      }
+      const who = nameOf(chosen.id);
+      const line = chosen.worst === "…" ? `${who} said nothing at all` : (unsure ? pick([`gut feeling: ${who}`, `I'll go with ${who}, I guess`, `no idea… ${who}?`]) : pick([`"${chosen.worst}"? really, ${who}?`, `${who} is bluffing, I can feel it`, `"${chosen.worst}" was weird`, `my vote's on ${who}`]));
+      return { target: chosen.id, line };
     },
 
     async guess(ctx) {
